@@ -96,7 +96,7 @@
 	{open}
 	onclose={oncancel}
 	title="Query parameters"
-	description="Values are bound. They are not pasted into the SQL."
+	description="Values are sent as bound parameters, separate from the SQL."
 	size="md"
 	onkeydown={(e) => {
 		if (e.key === 'Enter') submit()

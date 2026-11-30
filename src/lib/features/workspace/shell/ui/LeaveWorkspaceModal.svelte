@@ -23,10 +23,10 @@
 	{#if loss}
 		<ul class="list-disc space-y-1 pl-5 text-body">
 			{#each loss.dirty as title, i (`dirty:${i}`)}
-				<li>Unsaved changes in “{title}”</li>
+				<li>Unsaved changes in "{title}"</li>
 			{/each}
 			{#each loss.transactions as title, i (`txn:${i}`)}
-				<li>Open transaction in “{title}” (rolled back)</li>
+				<li>Open transaction in "{title}" (rolled back)</li>
 			{/each}
 		</ul>
 	{/if}

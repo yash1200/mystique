@@ -43,7 +43,7 @@ pub fn tool_specs() -> Vec<AgentToolSpec> {
         AgentToolSpec {
             name: "get_schema_dbml",
             description:
-                "Return live DBML (tables/collections, columns, keys, relationships) for a connection. Opens the connection if needed. Use schema-qualified names from the Table headers (e.g. main.boards) — unqualified names fail when the table is not on search_path.",
+                "Return live DBML (tables/collections, columns, keys, relationships) for a connection. Opens the connection if needed. Use schema-qualified names from the Table headers (e.g. main.boards). Unqualified names fail when the table is not on search_path.",
             input_schema: json!({
                 "type": "object",
                 "properties": {

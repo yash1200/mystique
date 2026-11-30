@@ -40,7 +40,7 @@ export function cellFilterValue(
 	}
 	const text = typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value)
 	if (text.trim().toLowerCase() === 'null') {
-		return { kind: 'blocked', reason: 'The text “null” reads as NULL in a filter.' }
+		return { kind: 'blocked', reason: 'The text "null" reads as NULL in a filter.' }
 	}
 	return { kind: 'value', text }
 }
@@ -63,7 +63,7 @@ export function cellFilterMenu(column: string, value: CellFilterValue): ContextM
 		return [
 			{
 				id: 'filter-eq',
-				label: `Can’t filter: ${why.charAt(0).toLowerCase()}${why.slice(1)}`,
+				label: `Can't filter: ${why.charAt(0).toLowerCase()}${why.slice(1)}`,
 				disabled: true,
 			},
 		]

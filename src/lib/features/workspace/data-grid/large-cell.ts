@@ -63,7 +63,7 @@ export function cellsIncludeLarge(rows: unknown[][]): boolean {
 
 /** For a query result whose source table key is not in the row. */
 export const QUERY_UNKEYED_LARGE_CELL =
-	'This value is larger than the preview. It loads only when the result includes its table’s key columns and the column comes straight from the table.'
+	"This value is larger than the preview. It loads only when the result includes its table's key columns and the column comes straight from the table."
 
 /** Loads one chunk of a large value (table grid, or a query tab). */
 export type LargeLoader = (

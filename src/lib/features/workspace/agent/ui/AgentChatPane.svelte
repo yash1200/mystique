@@ -380,7 +380,7 @@
 		)
 		showToast(
 			'success',
-			target.title ? `Deleted “${target.title}”.` : 'Chat deleted.',
+			target.title ? `Deleted "${target.title}".` : 'Chat deleted.',
 		)
 	}
 
@@ -781,9 +781,9 @@
 	icon="trash"
 	tone="danger"
 	title="Delete this chat?"
-	description="{pendingDelete?.title
-		? `“${pendingDelete.title}” and its drafts will be removed.`
-		: 'This chat and its drafts will be removed.'} Queries you already applied stay in the editor. This can’t be undone."
+	description={`${pendingDelete?.title
+		? `"${pendingDelete.title}" and its drafts will be removed.`
+		: 'This chat and its drafts will be removed.'} Queries you already applied stay in the editor. This cannot be undone.`}
 >
 	{#snippet footer()}
 		<Button onclick={() => (pendingDelete = null)}>Cancel</Button>

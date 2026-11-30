@@ -325,7 +325,7 @@
 						icon="search"
 						title="No matches"
 						description={quickOpen.query.trim()
-							? `Nothing matches “${quickOpen.query.trim()}”.`
+							? `Nothing matches "${quickOpen.query.trim()}".`
 							: 'Open a connection to search its tables.'}
 					/>
 				{:else}

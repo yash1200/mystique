@@ -35,7 +35,7 @@
 {#if items.length === 0}
 	<p class="m-2 text-caption leading-relaxed text-fg-muted">
 		{#if query.trim()}
-			No matches for “{query.trim()}”.
+			No matches for "{query.trim()}".
 		{:else}
 			No query history yet.
 		{/if}

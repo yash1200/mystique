@@ -98,7 +98,7 @@
 		if (appSettingsUi.scale >= 1.5)
 			return { mood: 'happy', line: 'Big dog energy.' }
 		return isNapTime()
-			? { mood: 'sleep', line: 'Shh. It’s nap time.' }
+			? { mood: 'sleep', line: "Shh. It's nap time." }
 			: { mood: 'idle', line: 'Wide awake! Ready to fetch.' }
 	})
 

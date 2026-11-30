@@ -301,7 +301,7 @@
 						aria-label={dirty
 							? `Unsaved, close ${tabLabel(tab)}`
 							: `Close ${tabLabel(tab)}`}
-						title={dirty ? 'Unsaved changes — click to close' : 'Close'}
+						title={dirty ? 'Unsaved changes. Click to close.' : 'Close'}
 						onclick={(e) => {
 							e.stopPropagation()
 							onclose(tab.id)

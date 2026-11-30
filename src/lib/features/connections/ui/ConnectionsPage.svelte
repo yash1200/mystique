@@ -121,7 +121,7 @@
 		onclose={home.cancelDelete}
 		title="Delete connection?"
 		description={home.pendingDelete
-			? `“${home.pendingDelete.name}” and its saved queries will be removed from this machine. This cannot be undone.`
+			? `"${home.pendingDelete.name}" and its saved queries will be removed from this machine. This cannot be undone.`
 			: undefined}
 		dismissible={!home.deleting}
 	>

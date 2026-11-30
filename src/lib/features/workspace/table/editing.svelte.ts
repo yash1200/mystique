@@ -27,7 +27,7 @@ export type CellModalState = {
 	unfetchable: boolean
 }
 
-const MARKED_FOR_DELETE = 'Row is marked for delete — undo delete to edit'
+const MARKED_FOR_DELETE = 'Row is marked for delete. Undo the delete to edit it.'
 
 export class CellEditor {
 	editing = $state<CellRef | null>(null)

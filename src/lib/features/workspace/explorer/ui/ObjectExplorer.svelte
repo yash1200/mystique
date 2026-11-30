@@ -200,7 +200,7 @@
 		if (createKind === 'group') {
 			return {
 				title: `Create ${groupNoun.toLowerCase()}`,
-				description: `Create a new ${groupNoun.toLowerCase()} in “${selectedDatabase}”.`,
+				description: `Create a new ${groupNoun.toLowerCase()} in "${selectedDatabase}".`,
 				nameLabel: groupNoun,
 				namePlaceholder: 'app',
 				confirmLabel: 'Create',
@@ -212,7 +212,7 @@
 				title: `Create ${noun}`,
 				description: isTree
 					? `Create a new ${noun} in the selected ${groupNoun.toLowerCase()}.`
-					: `Create a new ${noun} in “${selectedDatabase}”.`,
+					: `Create a new ${noun} in "${selectedDatabase}".`,
 				nameLabel: noun.charAt(0).toUpperCase() + noun.slice(1),
 				namePlaceholder: noun === 'collection' ? 'my_collection' : 'my_table',
 				confirmLabel: 'Create',

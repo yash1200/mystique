@@ -42,7 +42,7 @@ export function liveStatusMark(live: SessionLiveStatus | undefined): {
 			return {
 				icon: 'plug-off',
 				class: 'text-fg-muted',
-				label: 'Disconnected — reconnects on next request',
+				label: 'Disconnected. Reconnects on the next request.',
 				word: 'Disconnected',
 			}
 		default:

@@ -29,7 +29,7 @@ pub(crate) fn format_error(err: &(dyn StdError + 'static)) -> String {
     if parts.is_empty() {
         "PostgreSQL could not run this statement.".into()
     } else {
-        parts.join(" — ")
+        parts.join(": ")
     }
 }
 

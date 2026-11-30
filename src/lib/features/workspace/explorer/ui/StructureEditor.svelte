@@ -205,8 +205,8 @@
 
 			{#if limited && !collection}
 				<p class="m-0 px-2.5 pt-2 text-caption text-fg-muted">
-					Here you can add columns, rename the table or a column, and change indexes. Other column
-					and foreign key changes are not available for this database yet.
+					This database supports adding columns, renaming the table or a column, and changing indexes. Other column
+					and foreign key changes are not available yet.
 				</p>
 			{/if}
 

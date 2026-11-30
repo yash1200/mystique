@@ -118,6 +118,6 @@ describe('the write dialog names the connection', () => {
 			connectionName: 'Dev server',
 			preview: 'UPDATE t SET a = 1',
 		}
-		expect(guardCopy(prompt).description).toContain('“Dev server” is production.')
+		expect(guardCopy(prompt).description).toContain('"Dev server" is production.')
 	})
 })

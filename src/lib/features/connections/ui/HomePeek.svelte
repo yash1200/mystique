@@ -7,8 +7,8 @@
 		'Woof. Need a query?',
 		'I only fetch rows.',
 		'SELECT * FROM treats;',
-		'Who’s a good DBA?',
-		'Prod? I’ll stay very still.',
+		"Who's a good DBA?",
+		"Prod? I'll stay very still.",
 	]
 	const BUBBLE_MS = 2600
 

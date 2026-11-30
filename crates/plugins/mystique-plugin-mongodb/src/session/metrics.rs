@@ -193,7 +193,7 @@ pub(super) async fn fetch_server_metrics(
         };
     if own_ops_only {
         notes.push(
-            "Showing this user’s operations only. Grant inprog / clusterMonitor to see every session."
+            "Showing this user's operations only. Grant inprog / clusterMonitor to see every session."
                 .into(),
         );
     }

@@ -28,7 +28,7 @@ pub(super) async fn distinct_column_values(
     .await?;
     if !described.iter().any(|column| column.name == input.column) {
         return Err(ConnectorError::Query(format!(
-            "Unknown column “{}”.",
+            "Unknown column \"{}\".",
             input.column
         )));
     }

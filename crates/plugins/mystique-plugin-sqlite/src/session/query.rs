@@ -140,7 +140,7 @@ pub(super) async fn execute_query(
                         .map_err(|err| map_err(&control, err))?;
 
                     let mut message = Some(
-                        "Statement executed. Tabular rows only for SELECT-like queries.".into(),
+                        "Statement executed. Only SELECT-like queries return rows.".into(),
                     );
                     if batch_n > 1 && i + 1 == batch_n {
                         message =

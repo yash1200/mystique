@@ -38,7 +38,7 @@
 	{open}
 	onclose={oncancel}
 	title="Unsaved changes"
-	description="“{tabTitle}” has unsaved {kindLabel} changes. Save them before closing, discard them, or keep the tab open."
+	description={`"${tabTitle}" has unsaved ${kindLabel} changes. Save them before closing, discard them, or keep the tab open.`}
 	dismissible={!busy}
 >
 	{#if error}

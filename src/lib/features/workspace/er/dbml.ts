@@ -43,11 +43,11 @@ function headerComment(family: DataFamily, diagramName: string): string {
 	]
 	if (family === 'nosql') {
 		lines.push(
-			'// Family: NoSQL — Table blocks map to collections; fields are document fields.',
+			'// Family: NoSQL. Table blocks map to collections; fields are document fields.',
 		)
 	} else if (family === 'redis') {
 		lines.push(
-			'// Family: Redis — Table blocks map to key patterns; fields are attributes.',
+			'// Family: Redis. Table blocks map to key patterns; fields are attributes.',
 		)
 	} else {
 		lines.push('// Family: SQL')

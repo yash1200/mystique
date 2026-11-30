@@ -97,7 +97,7 @@ export function tableCellMenu(input: {
 	return [
 		{
 			id: 'edit-modal',
-			label: readOnly ? 'View in modal' : 'Edit Modal',
+			label: readOnly ? 'View in modal' : 'Edit in modal',
 			shortcut: '⇧Enter',
 			disabled: pending || cellCount > 1,
 		},

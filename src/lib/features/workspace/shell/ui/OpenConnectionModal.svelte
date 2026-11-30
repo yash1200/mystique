@@ -122,7 +122,7 @@
 				</p>
 			</div>
 		{:else if filtered.length === 0}
-			<p class="m-0 px-3 py-10 text-center text-fg-muted">No saved connection matches “{query.trim()}”.</p>
+			<p class="m-0 px-3 py-10 text-center text-fg-muted">No saved connection matches "{query.trim()}".</p>
 		{:else}
 			<ul
 				bind:this={listEl}

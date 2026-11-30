@@ -241,7 +241,7 @@ export async function captureErDiagramPng(opts: {
 		rowH,
 		svgContentBox(root),
 	)
-	if (!rawCrop) throw new Error('Nothing to export — add a table first.')
+	if (!rawCrop) throw new Error('Nothing to export. Add a table first.')
 
 	const layerW = Math.max(1, Math.round(root.offsetWidth || rawCrop.width))
 	const layerH = Math.max(1, Math.round(root.offsetHeight || rawCrop.height))

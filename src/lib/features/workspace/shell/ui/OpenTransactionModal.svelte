@@ -25,7 +25,7 @@
 	{open}
 	onclose={oncancel}
 	title="Open transaction"
-	description="“{tabTitle}” has a transaction that is not committed. Commit or roll it back before closing, or keep the tab open."
+	description={`"${tabTitle}" has a transaction that is not committed. Commit or roll it back before closing, or keep the tab open.`}
 	dismissible={!busy}
 >
 	{#if error}

@@ -166,7 +166,7 @@ fn plan_insert(
         .collect();
     if pairs.is_empty() {
         return Err(BuildError::new(
-            "New row is empty — fill at least one column before saving.".into(),
+            "New row is empty. Fill in at least one column before saving.".into(),
         ));
     }
     let target = target(style, input);
@@ -287,7 +287,7 @@ fn row_predicate(
     let pairs: Vec<(String, JsonValue)> = if pks.is_empty() {
         if original.is_empty() {
             return Err(BuildError::new(format!(
-                "Cannot save “{}”: no primary key and the original row is empty.",
+                "Cannot save \"{}\": no primary key and the original row is empty.",
                 input.table
             )));
         }
@@ -300,13 +300,13 @@ fn row_predicate(
         for pk in pks {
             let value = original.get(&pk.name).ok_or_else(|| {
                 BuildError::new(format!(
-                    "Cannot save row: primary key “{}” missing from original row.",
+                    "Cannot save row: primary key \"{}\" missing from original row.",
                     pk.name
                 ))
             })?;
             if is_empty_value(value) {
                 return Err(BuildError::new(format!(
-                    "Cannot save row: primary key “{}” is empty on the original row.",
+                    "Cannot save row: primary key \"{}\" is empty on the original row.",
                     pk.name
                 )));
             }

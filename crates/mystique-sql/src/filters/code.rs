@@ -171,7 +171,7 @@ fn parse_one_predicate(line: &str) -> BuildResult<(String, String, String)> {
         }
     }
     Err(BuildError::new(format!(
-        "could not parse filter `{line}` — use {{ \"column\": \"value\" }} or column = value"
+        "could not parse filter `{line}`. Use {{ \"column\": \"value\" }} or column = value"
     )))
 }
 

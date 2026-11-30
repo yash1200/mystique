@@ -47,7 +47,7 @@
 	open={!!importGate.table && !importGate.saving}
 	onclose={() => void answerImportGate('cancel')}
 	title="Unsaved edits"
-	description="“{importGate.table?.name ?? ''}” has edits that are not saved. Import reloads the table. Save them first, discard them, or cancel the import."
+	description={`"${importGate.table?.name ?? ''}" has unsaved edits. Import reloads the table. Save them first, discard them, or cancel the import.`}
 >
 	{#if importGate.error}
 		<p class="text-caption text-danger" role="alert">{importGate.error}</p>

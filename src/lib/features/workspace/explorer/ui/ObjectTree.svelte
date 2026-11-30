@@ -279,7 +279,7 @@
 			<EmptyHint
 				icon="search"
 				title="No matches"
-				description="Nothing matches “{query.trim()}”."
+				description={`Nothing matches "${query.trim()}".`}
 			/>
 		{:else}
 			<EmptyHint

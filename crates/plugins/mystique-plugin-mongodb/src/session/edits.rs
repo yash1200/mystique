@@ -163,7 +163,7 @@ async fn apply_ops(
             return Err((
                 updated + inserted + deleted,
                 ConnectorError::Query(
-                    "New document is empty — fill at least one field before saving.".into(),
+                    "New document is empty. Fill in at least one field before saving.".into(),
                 ),
             ));
         }

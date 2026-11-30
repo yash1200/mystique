@@ -454,7 +454,7 @@
 						fill
 						icon="search"
 						title="No matches"
-						description="Nothing in {section.title.toLowerCase()} matches “{filter.trim()}”"
+						description={`Nothing in ${section.title.toLowerCase()} matches "${filter.trim()}"`}
 					>
 						<Button variant="ghost" size="sm" onclick={() => (filter = '')}>Clear filter</Button>
 					</EmptyHint>

@@ -8,7 +8,7 @@ export const sqlite: EngineAdapter = {
 	label: 'SQLite',
 	mark: 'SQL',
 	description:
-		'Local SQL file — same relational workspace as Postgres for offline and embedded DBs.',
+		'A local database file, in the same workspace as Postgres.',
 	available: true,
 	defaultPort: 0,
 

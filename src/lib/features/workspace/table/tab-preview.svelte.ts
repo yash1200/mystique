@@ -312,7 +312,7 @@ class TablePreview {
 		if (!target) {
 			catalogStore.setError(
 				active.id,
-				`Referenced table “${ref.schema ? `${ref.schema}.` : ''}${ref.table}” is not in the explorer catalog.`,
+				`Referenced table "${ref.schema ? `${ref.schema}.` : ''}${ref.table}" is not in the explorer catalog.`,
 			)
 			return
 		}

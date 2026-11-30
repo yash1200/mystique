@@ -24,7 +24,7 @@
 	busy={queryLibrary.renameBusy}
 	error={queryLibrary.renameError}
 	title="Rename query"
-	description="Update the name for this saved query."
+	description=""
 	confirmLabel="Rename"
 	onconfirm={(name) => void queryLibrary.confirmRename(name)}
 	oncancel={() => queryLibrary.cancelRename()}
@@ -34,7 +34,7 @@
 	open={queryLibrary.deleteOpen}
 	onclose={() => queryLibrary.cancelDelete()}
 	title="Delete query"
-	description="Delete “{queryLibrary.deleteName}”? This cannot be undone. Open tabs linked to this query will be closed."
+	description={`Delete "${queryLibrary.deleteName}"? This cannot be undone. Open tabs linked to this query will be closed.`}
 	dismissible={!queryLibrary.deleteBusy}
 >
 	{#snippet footer()}

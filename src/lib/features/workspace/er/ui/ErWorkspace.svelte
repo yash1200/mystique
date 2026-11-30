@@ -647,7 +647,7 @@
 				dbmlCopied = false
 			}, 1600)
 		} catch {
-			showToast('danger', 'Could not copy DBML — select the text manually.')
+			showToast('danger', 'Could not copy DBML. Select the text and copy it by hand.')
 		}
 	}
 </script>

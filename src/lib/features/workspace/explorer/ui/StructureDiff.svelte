@@ -352,8 +352,8 @@
 				inputSize="sm"
 			/>
 			<p class="m-0 text-caption text-fg-muted">
-				Pair two tables to rename one into the other. Unpaired names are created, or listed
-				as drops you can choose.
+				Pair two tables to rename one into the other. Tables only on this connection get created.
+				Tables only on the other one are listed as drops you can check.
 			</p>
 			<div class="flex flex-wrap items-center gap-1.5">
 				<div class="w-40">

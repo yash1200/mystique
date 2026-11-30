@@ -97,7 +97,7 @@
 	const columnOptions = $derived.by((): SelectOption[] => {
 		const cols = preview?.columns ?? []
 		return [
-			{ value: '', label: '— skip —' },
+			{ value: '', label: 'Skip' },
 			...cols.map((c) => ({
 				value: c.name,
 				label: c.pk ? `${c.name} (PK)` : c.name,
@@ -277,7 +277,7 @@
 
 		{#if mappedCount === 0}
 			<Alert tone="warning">
-				None of the file’s fields match a column in <span class="font-mono">{objectName}</span> by
+				None of the file's fields match a column in <span class="font-mono">{objectName}</span> by
 				name. Check you picked the right {objectLabel}, or map them by hand.
 			</Alert>
 		{:else}

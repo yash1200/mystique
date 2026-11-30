@@ -17,7 +17,7 @@ export const mongodb: EngineAdapter = {
 	aliases: ['mongo', 'documentdb'],
 	mark: 'Mo',
 	description:
-		'Document studio — databases, collections, find/aggregation, and collection Model map.',
+		'Databases, collections, find and aggregation queries, and a collection model map.',
 	available: true,
 	defaultPort: 27017,
 

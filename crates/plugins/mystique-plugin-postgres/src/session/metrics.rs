@@ -234,7 +234,7 @@ pub(super) async fn terminate_backend_session(
     if pid == own_pid {
         return Ok(TerminateSessionResult::failed(
             id,
-            "Cannot terminate Mystique’s own backend.",
+            "Cannot terminate Mystique's own backend.",
         ));
     }
     let ok: bool = client

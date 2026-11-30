@@ -187,11 +187,11 @@
 			<Checkbox
 				bind:checked={throughTransaction}
 				disabled={busy}
-				label="Include uncommitted changes from “{txnTab.title}”"
+				label={`Include uncommitted changes from "${txnTab.title}"`}
 			/>
 			<p class="m-0 text-label text-fg-muted">
 				{throughTransaction
-					? 'Reads through that tab’s open transaction, as the tab sees the data. The tab waits while the export runs.'
+					? "Reads through that tab's open transaction, as the tab sees the data. The tab waits while the export runs."
 					: 'Reads committed data only.'}
 			</p>
 		</div>

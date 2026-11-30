@@ -112,7 +112,7 @@
 						target="_blank"
 						rel="noreferrer"
 					>
-						What’s new
+						What's new
 					</a>
 					<Button variant="ghost" size="sm" onclick={updater.dismiss}>Not now</Button>
 					<Button variant="primary" size="sm" onclick={() => void updater.update()}>Update</Button>

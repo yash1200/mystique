@@ -289,12 +289,12 @@
 							Create one to get started.
 						</p>
 					{:else if treat}
-						<p class="m-0 font-medium">Here’s a treat.</p>
+						<p class="m-0 font-medium">Here's a treat.</p>
 						<p class="m-0 text-label text-fg-muted">
 							Mystique approves. Now go find a real connection.
 						</p>
 					{:else}
-						<p class="m-0 font-medium">Nothing matches “{q}”</p>
+						<p class="m-0 font-medium">Nothing matches "{q}"</p>
 						<p class="m-0 text-label text-fg-muted">
 							Try a name, engine or host.
 						</p>

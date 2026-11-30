@@ -118,7 +118,7 @@ describe('guard dialog copy', () => {
 		const copy = guardCopy(
 			prompt('unlock', { statements: ['UPDATE t SET n = 1', 'DELETE FROM t WHERE id = 2'] }),
 		)
-		expect(copy.title).toBe('Allow writes on Production')
+		expect(copy.title).toBe('Allow writes on production')
 		expect(copy.body).toBe('UPDATE t SET n = 1;\nDELETE FROM t WHERE id = 2')
 		expect(copy.description).toMatch(/until you disconnect/)
 		expect(copy.typed).toBe(false)

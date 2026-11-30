@@ -10,7 +10,7 @@ export const mysql: EngineAdapter = {
 	aliases: ['mariadb'],
 	mark: 'My',
 	description:
-		'MySQL / MariaDB — databases, tables, SQL query space, and relational Model view.',
+		'Databases, tables, SQL, and a relational model view.',
 	available: true,
 	defaultPort: 3306,
 

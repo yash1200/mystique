@@ -131,7 +131,7 @@ describe('Server metrics tab', () => {
 			const filter = target.querySelector<HTMLInputElement>('#metrics-filter')!
 			typeInto(filter, 'nobody')
 			await settle()
-			expect(target.textContent).toContain('No connection matches “nobody”')
+			expect(target.textContent).toContain('No connection matches "nobody"')
 			const clear = [...target.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Clear filter')!
 			clear.click()
 			await settle()

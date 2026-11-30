@@ -43,7 +43,7 @@
 	onclose={oncancel}
 	icon={rename ? 'pencil' : 'copy'}
 	title="{rename ? 'Rename' : 'Duplicate'} {noun}"
-	description="{rename ? 'Rename' : 'Copy'} “{table.name}” on {database}."
+	description={`${rename ? 'Rename' : 'Copy'} "${table.name}" on ${database}.`}
 	size="sm"
 >
 	<form id="table-name-form" class="m-0 flex flex-col gap-1.5" onsubmit={submit}>
@@ -63,7 +63,7 @@
 	{#if rename}
 		<div class="flex gap-2.5 rounded-[10px] bg-hover px-3 py-2.5 text-[0.78125rem] leading-normal text-fg-secondary">
 			<span class="mt-0.5 flex text-info [&_svg]:size-3.5"><Icon name="info" /></span>
-			<span>Saved queries and other code that use the old name won’t follow the rename.</span>
+			<span>Saved queries and other code that use the old name won't follow the rename.</span>
 		</div>
 	{/if}
 	{#snippet footer()}

@@ -264,7 +264,7 @@ impl AgentTools {
                 "Access denied: the user denied this statement in Mystique's approval dock. Nothing ran. Do not retry it unless the user asks you to.".into(),
             )),
             ApprovalOutcome::TimedOut => Err(AppError::AccessDenied(format!(
-                "Access denied: nobody approved this statement in Mystique within {} seconds, so it was denied. Nothing ran. Ask the user to watch Mystique's approval dock, then try again.",
+                "Access denied: nobody approved this statement in Mystique within {} seconds. Nothing ran. Ask the user to watch Mystique's approval dock, then try again.",
                 APPROVAL_TIMEOUT.as_secs()
             ))),
         }

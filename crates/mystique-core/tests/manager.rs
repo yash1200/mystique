@@ -1700,7 +1700,7 @@ async fn explain_analyze_delete_on_production_does_not_delete() {
     assert!(
         plan.warnings
             .iter()
-            .any(|warning| warning.contains("did not change")),
+            .any(|warning| warning.contains("no data changed")),
         "{:?}",
         plan.warnings
     );

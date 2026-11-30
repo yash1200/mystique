@@ -86,7 +86,7 @@ impl DatabaseConnector for MongoConnector {
 
         let message = match default_db.as_deref() {
             Some(db) => format!("Connected (default db: {db})"),
-            None => "Connected (no default database in URI — pick one in the explorer)".into(),
+            None => "Connected. The URI names no default database, so pick one in the explorer.".into(),
         };
 
         Ok(TestResult {

@@ -30,7 +30,7 @@
 {:else if sessions.length === 0}
 	<EmptyHint fill icon="plug" title="No connections" description="The server did not report any sessions." />
 {:else if rows.length === 0}
-	<EmptyHint fill icon="search" title="No matches" description="No connection matches “{filter.trim()}”">
+	<EmptyHint fill icon="search" title="No matches" description={`No connection matches "${filter.trim()}"`}>
 		<Button variant="ghost" size="sm" onclick={() => (filter = '')}>Clear filter</Button>
 	</EmptyHint>
 {:else}

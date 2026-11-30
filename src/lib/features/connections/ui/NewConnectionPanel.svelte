@@ -116,14 +116,14 @@
 	/** The preview dog reacts to what is being filled in. */
 	const dog = $derived.by((): { mood: MascotMood; wag: boolean; line: string } => {
 		if (isTreatQuery(draft.name)) {
-			return { mood: 'happy', wag: true, line: 'That’s my name! Or close enough.' }
+			return { mood: 'happy', wag: true, line: "That's my name! Or close enough." }
 		}
 		if (home.happy) return { mood: 'happy', wag: true, line: 'Fetched! Connection works.' }
 		if (testing) {
 			const where = kind === 'file' ? 'the file' : draft.host.trim() || 'the host'
 			return { mood: 'tilt', wag: false, line: `Sniffing ${where}…` }
 		}
-		if (isProd) return { mood: 'alert', wag: false, line: 'Production. I’m on my best behaviour.' }
+		if (isProd) return { mood: 'alert', wag: false, line: "Production. I'm on my best behaviour." }
 		if (draft.sshEnabled) return { mood: 'idle', wag: false, line: 'Tunnels! My favourite kind of hole.' }
 		if (!draft.name.trim()) return { mood: 'idle', wag: false, line: 'Give me a name to fetch.' }
 		return { mood: 'idle', wag: false, line: 'Looking good so far.' }

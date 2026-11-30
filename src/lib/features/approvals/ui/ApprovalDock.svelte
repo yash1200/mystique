@@ -27,7 +27,7 @@
 					: `${pending.length} writes are waiting for you`}
 			</p>
 			<p class="m-0 mt-0.5 text-caption text-fg-muted">
-				Approve once runs exactly this statement, one time.
+				Approve once runs only this statement, one time.
 			</p>
 		</header>
 		<ul class="m-0 flex list-none flex-col divide-y divide-line overflow-y-auto p-0">

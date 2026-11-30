@@ -34,7 +34,7 @@
 
 			{#if mismatch}
 				<Alert tone="danger">
-					This bastion’s host key does not match the one Mystique stored.
+					This bastion's host key does not match the one Mystique stored.
 					Someone could be intercepting the connection.
 				</Alert>
 			{:else}

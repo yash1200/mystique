@@ -38,11 +38,11 @@ impl DepthFeature {
 
     fn message(self) -> &'static str {
         match self {
-            Self::Metrics => "Server metrics are outside this product's support depth.",
+            Self::Metrics => "Server metrics are not available for this product.",
             Self::Terminate => "Terminating a backend session is not available for this product.",
-            Self::Er => "ER and model view are outside this product's support depth.",
-            Self::Explorer => "The object explorer is outside this product's support depth.",
-            Self::TableAdmin(_) => "Table admin is outside this product's support depth.",
+            Self::Er => "The ER and model view is not available for this product.",
+            Self::Explorer => "The object explorer is not available for this product.",
+            Self::TableAdmin(_) => "Table admin is not available for this product.",
         }
     }
 }

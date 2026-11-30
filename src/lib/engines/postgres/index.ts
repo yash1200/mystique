@@ -10,7 +10,7 @@ export const postgres: EngineAdapter = {
 	aliases: ['postgresql', 'pg'],
 	mark: 'Pg',
 	description:
-		'Relational studio — schemas, tables, SQL, and classic ER Model view from foreign keys.',
+		'Schemas, tables, SQL, and an ER model built from foreign keys.',
 	available: true,
 	defaultPort: 5432,
 

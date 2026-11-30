@@ -18,7 +18,7 @@ describe('drop / truncate from the explorer', () => {
 			expect(p && guardCopy(p).title).toBe('Drop table')
 		}
 		const truncate = menuDangerPrompt({ ...base, action: 'truncate', environment: 'local' })
-		expect(truncate && guardCopy(truncate).body).toBe('Delete every row in “orders”.')
+		expect(truncate && guardCopy(truncate).body).toBe('Delete every row in "orders".')
 	})
 
 	it('production: no menu dialog; the backend type-to-confirm is the one dialog', () => {

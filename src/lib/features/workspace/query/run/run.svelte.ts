@@ -217,7 +217,7 @@ export async function runQuery(
 		persistRun(tabId, {
 			status: 'error',
 			message:
-				'No live engine session. Go Home → Connect so a pooled session is opened.',
+				'Not connected. Go to Home and click Connect, then try again.',
 			mode,
 			elapsedMs: elapsedSince(start),
 		})
@@ -342,7 +342,7 @@ export function applyPinStatus(tabId: string, status: PinStatus) {
 	rollbackNoticed.add(tabId)
 	showToast(
 		'warning',
-		'The open transaction was rolled back (idle timeout, lost connection, or the server ended it). Nothing in it was committed.',
+		'Transaction rolled back and nothing was saved. The connection timed out or dropped, or the server ended it.',
 	)
 }
 

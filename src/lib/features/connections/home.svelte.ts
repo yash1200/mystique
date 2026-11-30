@@ -364,7 +364,7 @@ export class HomeController {
 				this.health = {
 					id: profile.id,
 					ok: false,
-					message: `Could not establish connection: ${prettifyConnectError(result.message)}`,
+					message: `Connection failed: ${prettifyConnectError(result.message)}`,
 				}
 				return
 			}
@@ -413,7 +413,7 @@ export class HomeController {
 			ok: true,
 			latencyMs: result.latencyMs,
 			version: result.serverVersion,
-			message: `Connection established to ${result.engine} (${result.latencyMs}ms)${version}. ${result.message}`.trim(),
+			message: `Connected to ${result.engine} (${result.latencyMs}ms)${version}. ${result.message}`.trim(),
 		}
 		this.happy = true
 		clearTimeout(this.#cheerTimer)

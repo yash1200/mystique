@@ -4,7 +4,7 @@ import type { KeyLabelStyle } from './data'
 const PET_LINES = [
 	'Psst. You found the secret one.',
 	'Tail status: wagging.',
-	'That’s the spot.',
+	"That's the spot.",
 	'Okay, one more. Then queries.',
 	'Best DBA ever.',
 ]

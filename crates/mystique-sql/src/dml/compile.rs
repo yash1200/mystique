@@ -15,7 +15,7 @@ pub fn compile_update(
     let pks = pk_columns(&input.columns);
     if pks.is_empty() {
         return Err(BuildError::new(format!(
-            "Cannot save “{}”: no primary key. Add a PK to update rows safely.",
+            "Cannot save \"{}\": no primary key. Add a PK to update rows safely.",
             input.table
         )));
     }
@@ -43,13 +43,13 @@ pub fn compile_update(
     for pk in pks {
         let v = update.original.get(&pk.name).ok_or_else(|| {
             BuildError::new(format!(
-                "Cannot save row: primary key “{}” missing from original row.",
+                "Cannot save row: primary key \"{}\" missing from original row.",
                 pk.name
             ))
         })?;
         if is_empty_value(v) {
             return Err(BuildError::new(format!(
-                "Cannot save row: primary key “{}” is empty on the original row.",
+                "Cannot save row: primary key \"{}\" is empty on the original row.",
                 pk.name
             )));
         }
@@ -78,7 +78,7 @@ pub fn compile_insert(
         .collect();
     if cols.is_empty() {
         return Err(BuildError::new(
-            "New row is empty — fill at least one column before saving.".into(),
+            "New row is empty. Fill in at least one column before saving.".into(),
         ));
     }
     let target = qualify_table(
@@ -109,7 +109,7 @@ pub fn compile_upsert(
     let pks = pk_columns(&input.columns);
     if pks.is_empty() {
         return Err(BuildError::new(format!(
-            "Update on duplicate needs a primary key on “{}”.",
+            "Update on duplicate needs a primary key on \"{}\".",
             input.table
         )));
     }
@@ -169,7 +169,7 @@ pub fn compile_delete(
     let pks = pk_columns(&input.columns);
     if pks.is_empty() {
         return Err(BuildError::new(format!(
-            "Cannot delete from “{}”: no primary key. Add a PK to delete rows safely.",
+            "Cannot delete from \"{}\": no primary key. Add a PK to delete rows safely.",
             input.table
         )));
     }
@@ -183,13 +183,13 @@ pub fn compile_delete(
     for pk in pks {
         let v = delete.original.get(&pk.name).ok_or_else(|| {
             BuildError::new(format!(
-                "Cannot delete row: primary key “{}” missing from original row.",
+                "Cannot delete row: primary key \"{}\" missing from original row.",
                 pk.name
             ))
         })?;
         if is_empty_value(v) {
             return Err(BuildError::new(format!(
-                "Cannot delete row: primary key “{}” is empty on the original row.",
+                "Cannot delete row: primary key \"{}\" is empty on the original row.",
                 pk.name
             )));
         }

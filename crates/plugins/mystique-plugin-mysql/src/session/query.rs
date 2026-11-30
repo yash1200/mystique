@@ -214,7 +214,7 @@ async fn run_batch(
             conn.query_drop(sql.as_str()).await.map_err(query_failed)?;
 
             let mut message = Some(format!(
-                "Statement executed ({}). Tabular rows only for SELECT-like queries.",
+                "Statement executed ({}). Only SELECT-like queries return rows.",
                 match mode {
                     QueryMode::Read => "read",
                     QueryMode::Write => "write",

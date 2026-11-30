@@ -59,10 +59,10 @@ pub fn catalog_to_dbml(
     }
     if family == "nosql" {
         out.push_str(
-            "// Family: NoSQL — Table blocks are collections; fields are document fields.\n",
+            "// Family: NoSQL. Table blocks are collections; fields are document fields.\n",
         );
     } else {
-        out.push_str("// Family: SQL — write SELECT-only queries in this dialect.\n");
+        out.push_str("// Family: SQL. Write SELECT-only queries in this dialect.\n");
         out.push_str(
             "// Use the schema-qualified name from each Table header (e.g. main.boards).\n",
         );

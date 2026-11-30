@@ -269,7 +269,7 @@
 		{#if visibleColumns.length === 0}
 			<p class="m-3 text-caption leading-relaxed text-fg-muted">
 				{#if query.trim()}
-					No columns match “{query.trim()}”.
+					No columns match "{query.trim()}".
 				{:else}
 					This row has no columns.
 				{/if}

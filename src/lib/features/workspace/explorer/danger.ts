@@ -24,8 +24,8 @@ export function menuDangerPrompt(input: {
 		connectionName: input.connectionName,
 		title: `${drop ? 'Drop' : 'Truncate'} ${input.noun}`,
 		preview: drop
-			? `Drop “${input.name}”.`
-			: `Delete every row in “${input.name}”.`,
+			? `Drop "${input.name}".`
+			: `Delete every row in "${input.name}".`,
 		objectName: input.name,
 		confirmLabel: drop ? 'Drop' : 'Truncate',
 	}

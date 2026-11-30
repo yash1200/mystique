@@ -42,11 +42,11 @@ class QuerySave {
 			(s) => s.profile.id === tab?.connectionId,
 		)
 		if (!tab || tab.kind !== 'query' || !session) {
-			throw new Error('No query tab / connection to save.')
+			throw new Error('Open a query tab on a connection to save it.')
 		}
 		const body = workspaceSession.queryDrafts[tab.id] ?? ''
 		if (!body.trim()) {
-			throw new Error('Query is empty — nothing to save.')
+			throw new Error('Query is empty. Nothing to save.')
 		}
 		const language = queryLanguageFor(
 			String(session.profile.engine),

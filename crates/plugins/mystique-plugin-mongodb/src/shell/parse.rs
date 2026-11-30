@@ -883,7 +883,7 @@ fn find_chain(spec: &mut FindSpec, link: &Chained) -> ConnectorResult<()> {
         "pretty" | "toarray" | "explain" => {}
         _ => {
             return Err(query_err(&format!(
-                "unsupported chain `.{}()` — use .sort / .limit / .skip / .project / .hint / .collation / .maxTimeMS / .batchSize / .allowDiskUse / .comment",
+                "unsupported chain `.{}()`. Use .sort / .limit / .skip / .project / .hint / .collation / .maxTimeMS / .batchSize / .allowDiskUse / .comment",
                 link.method
             )))
         }

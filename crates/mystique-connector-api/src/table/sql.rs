@@ -69,7 +69,7 @@ pub fn distinct_values_sql(
     limit: u32,
 ) -> ConnectorResult<String> {
     if !known.iter().any(|info| info.name == column) {
-        return Err(ConnectorError::Query(format!("Unknown column “{column}”.")));
+        return Err(ConnectorError::Query(format!("Unknown column \"{column}\".")));
     }
     Ok(dml::distinct_values_sql(
         style, database, schema, table, column, limit, None,
@@ -84,7 +84,7 @@ pub fn distinct_input_sql(
 ) -> ConnectorResult<String> {
     let column = input.column.as_str();
     if !known.iter().any(|info| info.name == column) {
-        return Err(ConnectorError::Query(format!("Unknown column “{column}”.")));
+        return Err(ConnectorError::Query(format!("Unknown column \"{column}\".")));
     }
     Ok(dml::distinct_values_sql(
         style,

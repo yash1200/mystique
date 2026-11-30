@@ -275,9 +275,9 @@
 					</div>
 				{:else if q && matches === 0}
 					<div class="flex animate-rise flex-col items-center gap-1.5 px-4 py-10 text-center">
-						<span class="font-medium">No shortcut for “{q}”</span>
+						<span class="font-medium">No shortcut for "{q}"</span>
 						<span class="text-label text-fg-muted">
-							Try “scale”, “settings” or a key like {cap('Mod')}.
+							Try "scale", "settings" or a key like {cap('Mod')}.
 						</span>
 					</div>
 				{/if}

@@ -454,7 +454,7 @@ async fn run_batch(
 
 fn executed_message(mode: QueryMode, batch_n: usize, index: usize) -> QueryResult {
     let mut message = Some(format!(
-        "Statement executed ({}). Tabular rows only for SELECT-like queries.",
+        "Statement executed ({}). Only SELECT-like queries return rows.",
         match mode {
             QueryMode::Read => "read",
             QueryMode::Write => "write",

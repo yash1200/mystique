@@ -275,7 +275,7 @@
 					{loadLarge}
 				/>
 			{:else if runState.result && runState.result.columns.length > 0}
-				{@render quiet('No rows', 'The query returned an empty result.')}
+				{@render quiet('No rows', 'The query ran but matched nothing.')}
 			{:else}
 				{@render quiet(
 					'Done',

@@ -23,7 +23,7 @@ function envLabel(environment: string): string {
 export function guardCopy(prompt: WriteGuardPrompt): GuardCopy {
 	const env = envLabel(prompt.environment)
 	const production = env === 'Production'
-	const where = `“${prompt.connectionName}” is ${env.toLowerCase()}.`
+	const where = `"${prompt.connectionName}" is ${env.toLowerCase()}.`
 	const statements = prompt.statements ?? []
 	const body = statements.length > 0 ? statements.join(';\n') : prompt.preview
 	const name = prompt.objectName?.trim() || ''
@@ -31,8 +31,8 @@ export function guardCopy(prompt: WriteGuardPrompt): GuardCopy {
 	const warnings = prompt.warnings ?? []
 	if (prompt.kind === 'typeConfirm') {
 		return {
-			title: prompt.title ?? `Confirm ${env} write`,
-			description: `${where} This cannot be undone. Type “${name}” to continue.${production ? ` ${unlockNote}` : ''}`,
+			title: prompt.title ?? `Confirm ${env.toLowerCase()} write`,
+			description: `${where} This cannot be undone. Type "${name}" to continue.${production ? ` ${unlockNote}` : ''}`,
 			confirm: prompt.confirmLabel ?? 'Run',
 			typed: true,
 			body,
@@ -41,7 +41,7 @@ export function guardCopy(prompt: WriteGuardPrompt): GuardCopy {
 	}
 	if (prompt.kind === 'unlock') {
 		return {
-			title: prompt.title ?? `Allow writes on ${env}`,
+			title: prompt.title ?? `Allow writes on ${env.toLowerCase()}`,
 			description: `${where} ${unlockNote}`,
 			confirm: prompt.confirmLabel ?? 'Allow writes this session',
 			typed: false,
@@ -51,7 +51,7 @@ export function guardCopy(prompt: WriteGuardPrompt): GuardCopy {
 	}
 	if (prompt.kind === 'review') {
 		return {
-			title: prompt.title ?? (production ? 'Save to Production' : 'Save changes'),
+			title: prompt.title ?? (production ? 'Save to production' : 'Save changes'),
 			description: production ? `${where} ${unlockNote}` : where,
 			confirm: prompt.confirmLabel ?? 'Save',
 			typed: false,

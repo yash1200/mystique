@@ -110,7 +110,7 @@
 					Mystique
 				</h2>
 				<p class="m-0 max-w-prose-ui text-body text-balance text-fg-secondary">
-					A calm, fast desktop client for your databases.
+					A desktop client for PostgreSQL, MySQL, SQLite and MongoDB.
 				</p>
 			</div>
 

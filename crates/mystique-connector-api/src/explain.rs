@@ -94,7 +94,7 @@ pub const EXPLAIN_REJECTED: &str = "Explain did not change any data. This statem
 
 /// Shown when the engine returned a plan without executing the statement.
 pub const EXPLAIN_NOT_EXECUTED: &str =
-    "Explain did not change any data. This statement was not executed.";
+    "The statement did not run, so no data changed.";
 
 /// A failed analyze of a non-read becomes a plan the UI can show.
 ///

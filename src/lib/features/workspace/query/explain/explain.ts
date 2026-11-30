@@ -71,7 +71,7 @@ export async function runExplain(
 		persistRun(tabId, {
 			status: 'error',
 			message:
-				'No live engine session. Go Home → Connect so a pooled session is opened.',
+				'Not connected. Go to Home and click Connect, then try again.',
 			mode,
 			elapsedMs: elapsed(),
 		})

@@ -536,7 +536,7 @@
 								)}
 								style="width: {indexW}px"
 								title={isDeleted
-									? 'Marked for delete — save to apply'
+									? 'Marked for delete. Save to apply.'
 									: isNew
 										? 'Unsaved new row'
 										: undefined}
