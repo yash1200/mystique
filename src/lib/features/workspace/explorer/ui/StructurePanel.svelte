@@ -76,6 +76,7 @@
 	)
 
 	let activeSection = $state<string | null>(null)
+	const uid = $props.id()
 	let filter = $state('')
 	const expandedCells = new SvelteSet<string>()
 
@@ -246,20 +247,18 @@
 		if (!structure?.sections.length) return
 		const ids = structure.sections.map((s) => s.id)
 		const i = Math.max(0, ids.indexOf(activeSection ?? ids[0]!))
-		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-			e.preventDefault()
-			selectSection(ids[Math.min(ids.length - 1, i + 1)]!)
-		} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-			e.preventDefault()
-			selectSection(ids[Math.max(0, i - 1)]!)
-		} else if (e.key === 'Home') {
-			e.preventDefault()
-			selectSection(ids[0]!)
-		} else if (e.key === 'End') {
-			e.preventDefault()
-			selectSection(ids[ids.length - 1]!)
-		}
+		const next =
+			e.key === 'ArrowRight' || e.key === 'ArrowDown' ? ids[Math.min(ids.length - 1, i + 1)]
+			: e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? ids[Math.max(0, i - 1)]
+			: e.key === 'Home' ? ids[0]
+			: e.key === 'End' ? ids[ids.length - 1]
+			: null
+		if (!next) return
+		e.preventDefault()
+		selectSection(next)
+		document.getElementById(`${uid}-tab-${next}`)?.focus()
 	}
+
 
 	// ⌘F or / outside a text field focuses the filter.
 	onMount(() =>
@@ -408,7 +407,9 @@
 					<button
 						type="button"
 						role="tab"
+						id="{uid}-tab-{sec.id}"
 						aria-selected={active}
+						aria-controls="{uid}-panel"
 						tabindex={active ? 0 : -1}
 						class={cn(
 							'relative inline-flex shrink-0 items-center gap-[7px] border-none bg-transparent px-[11px] text-[0.78125rem] font-medium transition-colors duration-150',
@@ -440,7 +441,12 @@
 			</div>
 		{/if}
 
-		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+		<div
+			class="flex min-h-0 min-w-0 flex-1 flex-col"
+			id="{uid}-panel"
+			role={section ? 'tabpanel' : undefined}
+			aria-labelledby={section ? `${uid}-tab-${section.id}` : undefined}
+		>
 			{#if section}
 				{#if section.rows.length === 0}
 					<EmptyHint

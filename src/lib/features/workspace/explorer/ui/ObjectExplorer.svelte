@@ -1,3 +1,7 @@
+<script module lang="ts">
+	const collator = new Intl.Collator()
+</script>
+
 <script lang="ts">
 	import type {
 		DatabaseMeta,
@@ -22,6 +26,7 @@
 		presentationFromCaps,
 	} from '#engines'
 	import { CatalogIcon } from '#features/workspace/catalog'
+	import { SvelteSet } from 'svelte/reactivity'
 	import CreateDatabaseForm from './CreateDatabaseForm.svelte'
 	import ObjectTree from './ObjectTree.svelte'
 	import TableNameDialog from './TableNameDialog.svelte'
@@ -92,7 +97,7 @@
 
 	let query = $state('')
 	/** `public` / `main` start open; other schemas stay collapsed until clicked. */
-	let expanded = $state<Set<string>>(new Set(['public', 'main']))
+	const expanded = new SvelteSet(['public', 'main'])
 	/** Empty groups created this session (catalog only lists groups with objects). */
 	let localGroups = $state<string[]>([])
 	let createKind = $state<CreateKind | null>(null)
@@ -135,7 +140,7 @@
 	/** Plugin-declared kind order (tables before views before functions…), then name. */
 	function byKindThenName(a: TableMeta, b: TableMeta): number {
 		const d = objectKindRank(caps, a.kind) - objectKindRank(caps, b.kind)
-		return d !== 0 ? d : a.name.localeCompare(b.name)
+		return d !== 0 ? d : collator.compare(a.name, b.name)
 	}
 
 	/** Grid for data; the definition for functions, types and other code objects. */
@@ -149,22 +154,13 @@
 
 	const groups = $derived.by(() => {
 		if (!isTree) return [] as { key: string; items: TableMeta[] }[]
-		const map = new Map<string, TableMeta[]>()
-		for (const t of filtered) {
-			const key = t.schema || 'public'
-			const list = map.get(key) ?? []
-			list.push(t)
-			map.set(key, list)
-		}
+		const map = Map.groupBy(filtered, (t) => t.schema || 'public')
 		for (const key of localGroups) {
 			if (!map.has(key)) map.set(key, [])
 		}
-		return [...map.entries()]
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([key, items]) => ({
-				key,
-				items: [...items].sort(byKindThenName),
-			}))
+		return [...map]
+			.toSorted(([a], [b]) => collator.compare(a, b))
+			.map(([key, items]) => ({ key, items: items.toSorted(byKindThenName) }))
 	})
 
 	const groupOptions = $derived.by(() => {
@@ -177,7 +173,7 @@
 
 	const flatItems = $derived.by(() => {
 		if (isTree) return [] as TableMeta[]
-		return [...filtered].sort(byKindThenName)
+		return filtered.toSorted(byKindThenName)
 	})
 
 	const totalCount = $derived(filtered.length)
@@ -223,10 +219,7 @@
 	})
 
 	function toggleGroup(key: string) {
-		const next = new Set(expanded)
-		if (next.has(key)) next.delete(key)
-		else next.add(key)
-		expanded = next
+		if (!expanded.delete(key)) expanded.add(key)
 	}
 
 	function isExpanded(key: string): boolean {
@@ -240,8 +233,8 @@
 	)
 
 	function toggleAllGroups() {
-		if (allGroupsExpanded) expanded = new Set()
-		else expanded = new Set(groups.map((g) => g.key))
+		if (allGroupsExpanded) expanded.clear()
+		else for (const g of groups) expanded.add(g.key)
 	}
 
 	// Reveal the schema when a table tab becomes active; user can still collapse it.
@@ -253,11 +246,7 @@
 		lastRevealedTableId = id
 		if (!t) return
 		const key = t.schema || 'public'
-		if (!expanded.has(key)) {
-			const next = new Set(expanded)
-			next.add(key)
-			expanded = next
-		}
+		expanded.add(key)
 	})
 
 	function openCreate(kind: CreateKind, preferredGroup?: string) {
@@ -347,9 +336,7 @@
 			if (!localGroups.includes(trimmed)) {
 				localGroups = [...localGroups, trimmed]
 			}
-			const next = new Set(expanded)
-			next.add(trimmed)
-			expanded = next
+			expanded.add(trimmed)
 			oncreategroup?.(trimmed)
 			closeCreate()
 			return
@@ -382,7 +369,9 @@
 
 	function onDbChange(value: string) {
 		query = ''
-		expanded = new Set(['public', 'main'])
+		expanded.clear()
+		expanded.add('public')
+		expanded.add('main')
 		localGroups = []
 		onselectdatabase(value)
 	}

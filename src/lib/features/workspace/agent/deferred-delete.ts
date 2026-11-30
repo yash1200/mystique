@@ -55,7 +55,5 @@ export function restoreAt<T extends { id: string }>(
 	index: number,
 ): T[] {
 	if (list.some((x) => String(x.id) === String(item.id))) return [...list]
-	const next = [...list]
-	next.splice(Math.max(0, Math.min(index, next.length)), 0, item)
-	return next
+	return list.toSpliced(Math.max(0, Math.min(index, list.length)), 0, item)
 }

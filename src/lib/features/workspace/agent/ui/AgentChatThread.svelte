@@ -29,10 +29,10 @@
 	}
 </script>
 
-<ul class="m-0 flex list-none flex-col gap-4 p-0">
+<ul role="list" class="m-0 flex list-none flex-col gap-4 p-0">
 	{#each messages as msg, i (`${msg.role}-${String(msg.id)}-${i}`)}
 		{#if msg.role === 'tool'}
-			<li class="self-stretch">
+			<li class="chat-saved self-stretch">
 				<AgentToolCard
 					name={msg.toolName}
 					{engine}
@@ -40,7 +40,7 @@
 				/>
 			</li>
 		{:else if msg.role === 'user'}
-			<li class="flex justify-end">
+			<li class="chat-saved flex justify-end">
 				<div
 					class="min-w-0 max-w-[88%] rounded-xl rounded-br-xs bg-accent-soft px-3 py-2"
 					data-chat-message
@@ -49,7 +49,7 @@
 				</div>
 			</li>
 		{:else}
-			<li class="self-stretch" data-chat-message>
+			<li class="chat-saved self-stretch" data-chat-message>
 				<ChatMarkdown
 					source={String(msg.content ?? '')}
 					{engine}
@@ -69,3 +69,16 @@
 		<AgentLiveReply run={live} {engine} {workingLabel} {onstop} />
 	{/if}
 </ul>
+
+<style>
+	/* Long threads: skip layout and paint for messages scrolled out of view. */
+	.chat-saved {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 120px;
+	}
+
+	/* Paint containment clips anything outside the row, so draw focus rings inside. */
+	.chat-saved :global(:focus-visible) {
+		outline-offset: -2px;
+	}
+</style>

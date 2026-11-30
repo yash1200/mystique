@@ -9,6 +9,7 @@
 	import { Alert, Button, Field, Icon, Input, Modal, Pill, Select } from '#core/ui'
 	import { cn, inferFormatFromPath, pickDataFile } from '#core/util'
 	import type { SelectOption } from '#features/workspace/data-grid'
+	import { untrack } from 'svelte'
 	import { importDialogCopy } from '../import-dialog'
 
 	export type ImportFileSpec = {
@@ -77,14 +78,37 @@
 		oncancel,
 	}: Props = $props()
 
-	let path = $state('')
-	let format = $state<ImportFormat | null>(null)
+	// Each open starts with no file; each new preview (file or encoding) reseeds the map.
+	let path = $derived.by(() => {
+		void open
+		return ''
+	})
+	let format = $derived.by((): ImportFormat | null => {
+		void open
+		return null
+	})
 	let picking = $state(false)
-	let wasOpen = $state(false)
-	let mapping = $state<ImportColumnMap[]>([])
-	let encoding = $state<ImportEncoding>('utf8')
-	let onDuplicate = $state<ImportOnDuplicate>('stopOnError')
-	let seededKeys = $state('')
+	const previewKey = $derived(
+		open && preview ? `${preview.fileKeys.join('\0')}|${preview.encoding}` : '',
+	)
+	let mapping = $derived.by((): ImportColumnMap[] => {
+		void previewKey
+		return untrack(
+			() =>
+				preview?.suggestedMap.map((m) => ({
+					fileKey: m.fileKey,
+					tableColumn: m.tableColumn ?? '',
+				})) ?? [],
+		)
+	})
+	let encoding = $derived.by((): ImportEncoding => {
+		void previewKey
+		return untrack(() => preview?.encoding ?? 'utf8')
+	})
+	let onDuplicate = $derived.by((): ImportOnDuplicate => {
+		void previewKey
+		return 'stopOnError'
+	})
 
 	const fileLabel = $derived(path.split(/[/\\]/).pop() || path)
 	const detectedLabel = $derived(
@@ -108,28 +132,6 @@
 	const mappedCount = $derived(
 		mapping.filter((m) => (m.tableColumn ?? '').trim()).length,
 	)
-
-	$effect(() => {
-		if (open && !wasOpen) {
-			path = ''
-			format = null
-			seededKeys = ''
-		}
-		wasOpen = open
-	})
-
-	$effect(() => {
-		if (!open || !preview) return
-		const key = `${preview.fileKeys.join('\0')}|${preview.encoding}`
-		if (seededKeys === key) return
-		seededKeys = key
-		mapping = preview.suggestedMap.map((m) => ({
-			fileKey: m.fileKey,
-			tableColumn: m.tableColumn ?? '',
-		}))
-		encoding = preview.encoding
-		onDuplicate = 'stopOnError'
-	})
 
 	async function browseFile() {
 		if (busy || picking) return

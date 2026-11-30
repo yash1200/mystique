@@ -1,3 +1,5 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
 @import './lib/styles/tokens.css';
 
@@ -152,6 +154,8 @@
 		@apply bg-app font-sans text-body text-fg antialiased;
 		letter-spacing: -0.006em;
 		font-synthesis: none;
+		/* A fallback face (before Geist loads, or for missing glyphs) matches Geist's x-height. */
+		font-size-adjust: from-font;
 		text-rendering: optimizeLegibility;
 		touch-action: manipulation;
 	}
@@ -249,10 +253,6 @@
 /* Keep overflow scroll, hide the track so it cannot steal clicks. */
 @utility scrollbar-none {
 	scrollbar-width: none;
-	-ms-overflow-style: none;
-	&::-webkit-scrollbar {
-		display: none;
-	}
 }
 
 @utility w-stripe {

@@ -26,19 +26,19 @@ export function registerTabSaver(tabId: string, saver: TabSaver): () => void {
 function tabSaver(tabId: string, timeoutMs = 10_000): Promise<TabSaver | null> {
 	const ready = savers.get(tabId)
 	if (ready) return Promise.resolve(ready)
-	return new Promise((resolve) => {
-		const done = (saver: TabSaver | null) => {
-			clearTimeout(timer)
-			resolve(saver)
-		}
-		const timer = setTimeout(() => {
-			const list = waiting.get(tabId)?.filter((item) => item !== done) ?? []
-			if (list.length > 0) waiting.set(tabId, list)
-			else waiting.delete(tabId)
-			done(null)
-		}, timeoutMs)
-		waiting.set(tabId, [...(waiting.get(tabId) ?? []), done])
-	})
+	const { promise, resolve } = Promise.withResolvers<TabSaver | null>()
+	const done = (saver: TabSaver | null) => {
+		clearTimeout(timer)
+		resolve(saver)
+	}
+	const timer = setTimeout(() => {
+		const list = waiting.get(tabId)?.filter((item) => item !== done) ?? []
+		if (list.length > 0) waiting.set(tabId, list)
+		else waiting.delete(tabId)
+		done(null)
+	}, timeoutMs)
+	waiting.set(tabId, [...(waiting.get(tabId) ?? []), done])
+	return promise
 }
 
 /** Runs the grid's own save (write guard included). */

@@ -27,12 +27,14 @@
 
 	// Seed via $effect when the dialog opens so prop updates are not frozen at mount.
 	let name = $state('')
+	const formId = $props.id()
 
 	$effect(() => {
 		if (open) name = initialName || 'Query'
 	})
 
-	function submit() {
+	function submit(e: SubmitEvent) {
+		e.preventDefault()
 		const n = name.trim()
 		if (!n || busy) return
 		onconfirm(n)
@@ -45,40 +47,41 @@
 	{title}
 	{description}
 	dismissible={!busy}
-	onkeydown={(e) => {
-		if (e.key === 'Enter' && !busy) submit()
-	}}
 >
-	<label
-		class="mt-3 block text-caption font-medium text-fg-secondary"
-		for="save-query-name"
-	>
-		Name
-	</label>
-	<div class="mt-1">
-		<Input
-			id="save-query-name"
-			bind:value={name}
-			inputSize="sm"
-			disabled={busy}
-			placeholder="e.g. Active users"
-			autofocus
-		/>
-	</div>
+	<!-- Enter submits natively, which also leaves an IME's confirming Enter alone. -->
+	<form id={formId} onsubmit={submit}>
+		<label
+			class="mt-3 block text-caption font-medium text-fg-secondary"
+			for="save-query-name"
+		>
+			Name
+		</label>
+		<div class="mt-1">
+			<Input
+				id="save-query-name"
+				bind:value={name}
+				inputSize="sm"
+				disabled={busy}
+				placeholder="e.g. Active users"
+				autofocus
+			/>
+		</div>
 
-	{#if error}
-		<p class="mt-2 mb-0 text-caption text-danger" role="alert">{error}</p>
-	{/if}
+		{#if error}
+			<p class="mt-2 mb-0 text-caption text-danger" role="alert">{error}</p>
+		{/if}
+	</form>
 
 	{#snippet footer()}
 		<Button variant="ghost" size="sm" disabled={busy} onclick={oncancel}>
 			Cancel
 		</Button>
 		<Button
+			type="submit"
+			form={formId}
 			variant="primary"
 			size="sm"
 			disabled={busy || !name.trim()}
-			onclick={submit}
 		>
 			{busy ? 'Saving…' : confirmLabel}
 		</Button>

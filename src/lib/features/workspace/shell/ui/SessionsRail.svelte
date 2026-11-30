@@ -21,6 +21,7 @@
 	import { cmd } from '#lib/app'
 	import { onMount } from 'svelte'
 	import { flip } from 'svelte/animate'
+	import { prefersReducedMotion } from 'svelte/motion'
 	import {
 		hasPendingLoss,
 		workspaceLoss,
@@ -65,11 +66,7 @@
 		sessions.find((s) => s.profile.id === activeId)?.profile.environment === 'production',
 	)
 
-	const flipMs =
-		typeof window !== 'undefined' &&
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches
-			? 0
-			: 140
+	const flipMs = $derived(prefersReducedMotion.current ? 0 : 140)
 
 	const sessionIds = $derived(sessions.map((s) => s.profile.id))
 	const canReorder = $derived(!!onreorder && sessions.length > 1)
@@ -216,7 +213,7 @@
 						'flex w-full flex-col items-center gap-2',
 						drag.draggingId && 'cursor-grabbing select-none',
 					)}
-					role="listbox"
+					role="group"
 					aria-label="Open connections"
 				>
 					{#each sessions as s (s.profile.id)}
@@ -265,8 +262,8 @@
 								title={canReorder
 									? `${label} · Drag to reorder · Right-click for actions`
 									: `${label} · Right-click for actions`}
-								role="option"
-								aria-selected={active}
+								aria-current={active ? 'true' : undefined}
+								aria-keyshortcuts={canReorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
 								aria-label={label}
 								onclick={() => {
 									if (drag.ateClick()) return

@@ -9,20 +9,11 @@ export {
 	type WriteGuardDecision,
 } from './guard-loop'
 
-let pending: {
+/** The open prompt; reading it in a component or `$derived` tracks it. */
+let pending = $state.raw<{
 	prompt: WriteGuardPrompt
 	resolve: (d: WriteGuardDecision) => void
-} | null = null
-const listeners = new Set<() => void>()
-
-function emit() {
-	for (const fn of listeners) fn()
-}
-
-export function subscribeWriteGuard(fn: () => void): () => void {
-	listeners.add(fn)
-	return () => listeners.delete(fn)
-}
+} | null>(null)
 
 export function currentWriteGuard(): WriteGuardPrompt | null {
 	return pending?.prompt ?? null
@@ -30,17 +21,15 @@ export function currentWriteGuard(): WriteGuardPrompt | null {
 
 /** Show the one write dialog. A new prompt cancels the open one. */
 export function askWriteGuard(prompt: WriteGuardPrompt): Promise<WriteGuardDecision> {
-	return new Promise((resolve) => {
-		pending?.resolve({ ok: false })
-		pending = { prompt, resolve }
-		emit()
-	})
+	const { promise, resolve } = Promise.withResolvers<WriteGuardDecision>()
+	pending?.resolve({ ok: false })
+	pending = { prompt, resolve }
+	return promise
 }
 
 export function resolveWriteGuard(decision: WriteGuardDecision) {
 	pending?.resolve(decision)
 	pending = null
-	emit()
 }
 
 export function runWithWriteGuard<T>(

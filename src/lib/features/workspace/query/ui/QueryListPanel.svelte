@@ -54,7 +54,8 @@
 	]
 
 	let query = $state('')
-	let sortMenu = $state<{ x: number; y: number } | null>(null)
+	/** The sort button while its menu is open. */
+	let sortMenu = $state<HTMLElement | null>(null)
 	let refreshBusy = $state(false)
 
 	const title = $derived(mode === 'saved-queries' ? 'Saved queries' : 'History')
@@ -89,7 +90,7 @@
 					(s) =>
 						s.name.toLowerCase().includes(q) || s.sql.toLowerCase().includes(q),
 				)
-		return [...rows].sort((a, b) =>
+		return rows.toSorted((a, b) =>
 			compareSaved(a, b, appPrefs.savedQueryListSort),
 		)
 	})
@@ -125,9 +126,7 @@
 			return
 		}
 		const el = e.currentTarget
-		if (!(el instanceof HTMLElement)) return
-		const rect = el.getBoundingClientRect()
-		sortMenu = { x: rect.right, y: rect.bottom }
+		if (el instanceof HTMLElement) sortMenu = el
 	}
 
 	function setSort(id: string) {
@@ -187,8 +186,7 @@
 						</IconButton>
 						{#if sortMenu}
 							<ContextMenu
-								x={sortMenu.x}
-								y={sortMenu.y}
+								anchor={sortMenu}
 								items={sortItems}
 								ariaLabel="Order queries"
 								onpick={setSort}

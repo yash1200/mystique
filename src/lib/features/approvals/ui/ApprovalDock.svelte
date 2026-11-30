@@ -12,13 +12,39 @@
 	const pending = $derived(approvalQueue.pending)
 
 	onMount(() => approvalQueue.mount())
+
+	/**
+	 * Keep the dock in the top layer so a modal can't hide a pending write.
+	 * shortcut: the page outside a modal is inert, so Approve works once the
+	 * modal closes; make the dock a modal itself if that ever matters.
+	 */
+	function aboveModals(el: HTMLElement) {
+		if (!('showPopover' in el)) return
+		el.showPopover()
+		const onToggle = (e: Event) => {
+			if (!(e.target instanceof HTMLDialogElement)) return
+			if ((e as ToggleEvent).newState !== 'open') return
+			el.hidePopover()
+			el.showPopover()
+		}
+		document.addEventListener('toggle', onToggle, true)
+		return () => document.removeEventListener('toggle', onToggle, true)
+	}
 </script>
+
+<!-- Always mounted and empty until a request arrives, so it is announced. -->
+<p class="sr-only" role="status">
+	{#key approvalQueue.arrivals}{approvalQueue.arrivals > 0 && pending.length > 0
+			? 'A write is waiting for your approval'
+			: ''}{/key}
+</p>
 
 {#if pending.length > 0}
 	<section
-		class="fixed top-14 right-5 z-50 flex max-h-[70vh] w-[26rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-lg border border-line bg-raised shadow-md"
+		{@attach aboveModals}
+		popover="manual"
+		class="fixed inset-auto top-14 right-5 z-50 m-0 flex text-fg max-h-[70vh] w-[26rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-lg border border-line bg-raised shadow-md"
 		aria-label="Write approvals"
-		aria-live="polite"
 	>
 		<header class="border-b border-line px-3.5 py-2.5">
 			<p class="m-0 text-label font-semibold text-fg">
@@ -43,7 +69,7 @@
 						</p>
 						<span
 							class="shrink-0 font-mono text-caption tabular-nums text-fg-muted"
-							aria-label={`${left} seconds left`}>{left}s</span
+							role="timer">{left}s<span class="sr-only"> left</span></span
 						>
 					</div>
 					<p class="m-0 text-caption text-fg-muted">

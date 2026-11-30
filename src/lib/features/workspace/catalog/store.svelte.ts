@@ -29,12 +29,6 @@ const IDLE: CatalogStatus = Object.freeze({
 	error: null,
 })
 
-function without<T>(record: Record<string, T>, key: string): Record<string, T> {
-	if (!(key in record)) return record
-	const { [key]: _drop, ...rest } = record
-	return rest
-}
-
 class CatalogStore {
 	/** connectionId → databases, with the objects loaded so far. */
 	catalogs = $state<Record<string, DatabaseMeta[]>>({})
@@ -50,7 +44,7 @@ class CatalogStore {
 	}
 
 	setDatabases(connectionId: string, list: DatabaseMeta[]) {
-		this.catalogs = { ...this.catalogs, [connectionId]: list }
+		this.catalogs[connectionId] = list
 	}
 
 	statusOf(connectionId: string | null | undefined): CatalogStatus {
@@ -58,10 +52,9 @@ class CatalogStore {
 	}
 
 	patchStatus(connectionId: string, patch: Partial<CatalogStatus>) {
-		this.status = {
-			...this.status,
-			[connectionId]: { ...this.statusOf(connectionId), ...patch },
-		}
+		const current = this.status[connectionId]
+		if (current) Object.assign(current, patch)
+		else this.status[connectionId] = { ...IDLE, ...patch }
 	}
 
 	/** Set or clear the connection's catalog/table error. Non-null values also toast. */
@@ -72,15 +65,15 @@ class CatalogStore {
 
 	/** The next ensure reloads even when the engine session id did not change. */
 	invalidate(connectionId: string) {
-		this.liveKey = { ...this.liveKey, [connectionId]: '' }
+		this.liveKey[connectionId] = ''
 	}
 
 	/** Drop everything held for a closed connection. */
 	forget(connectionId: string) {
-		this.catalogs = without(this.catalogs, connectionId)
-		this.liveKey = without(this.liveKey, connectionId)
-		this.loadInFlight = without(this.loadInFlight, connectionId)
-		this.status = without(this.status, connectionId)
+		delete this.catalogs[connectionId]
+		delete this.liveKey[connectionId]
+		delete this.loadInFlight[connectionId]
+		delete this.status[connectionId]
 	}
 }
 

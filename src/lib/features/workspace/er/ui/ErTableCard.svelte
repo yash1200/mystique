@@ -54,6 +54,8 @@
 	const title = $derived(splitQualifiedName(node.name))
 
 	const z = $derived(isDragging ? 5 : inLinkFocus ? 4 : dimmed ? 1 : 2)
+	/** Content-box height (header + rows), so a skipped off-screen card keeps its size. */
+	const contentH = $derived(headerH + node.columns.length * rowH)
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -68,7 +70,7 @@
 		dimmed && 'opacity-30',
 		isDragging && 'cursor-grabbing shadow-lg',
 	)}
-	style="left: {node.x}px; top: {node.y}px; width: {tableW}px; transform: translate({dragDx}px, {dragDy}px); z-index: {z};{isDragging
+	style="left: {node.x}px; top: {node.y}px; width: {tableW}px; transform: translate({dragDx}px, {dragDy}px); z-index: {z}; content-visibility: auto; contain-intrinsic-size: none {contentH}px;{isDragging
 		? ' will-change: transform;'
 		: ''}"
 	{onpointerdown}

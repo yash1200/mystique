@@ -14,13 +14,11 @@ class SelectedDatabases {
 	}
 
 	set(connectionId: string, name: string) {
-		this.byConnection = { ...this.byConnection, [connectionId]: name }
+		this.byConnection[connectionId] = name
 	}
 
 	forget(connectionId: string) {
-		if (!(connectionId in this.byConnection)) return
-		const { [connectionId]: _drop, ...rest } = this.byConnection
-		this.byConnection = rest
+		delete this.byConnection[connectionId]
 	}
 }
 

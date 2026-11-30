@@ -64,19 +64,6 @@
 	let viewW = $state(0)
 	let viewH = $state(0)
 
-	$effect(() => {
-		const el = canvasEl
-		if (!el) return
-		const apply = () => {
-			viewW = el.clientWidth
-			viewH = el.clientHeight
-		}
-		apply()
-		const ro = new ResizeObserver(apply)
-		ro.observe(el)
-		return () => ro.disconnect()
-	})
-
 	const displayDiagram = $derived.by(() => {
 		if (!dragPreview) return diagram
 		return {
@@ -105,6 +92,8 @@
 	<div
 		class="absolute inset-0 touch-none overflow-auto overscroll-none bg-app"
 		bind:this={canvasEl}
+		bind:clientWidth={viewW}
+		bind:clientHeight={viewH}
 		role="application"
 		aria-label="Live ER diagram"
 		tabindex="0"

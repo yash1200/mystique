@@ -2,9 +2,12 @@
  * The cell modal's binary view: hex dump rows, base64, and image sniffing.
  * Loaded with the modal's hex tab, not with the grid.
  */
+import { NATIVE_HEX } from './binary'
+
 export { binaryBytes, formatBytes, toHex } from './binary'
 
 export function toBase64(bytes: Uint8Array): string {
+	if (NATIVE_HEX) return bytes.toBase64()
 	let binary = ''
 	const chunk = 0x8000
 	for (let i = 0; i < bytes.length; i += chunk) {

@@ -20,6 +20,7 @@
 		formatSelectionStats,
 		GridSelection,
 		GridTable,
+		gridCellId,
 		gridKeyIntent,
 		gridShortcutBlocked,
 		isTypingTarget,
@@ -122,6 +123,7 @@
 		connectionName = '',
 	}: Props = $props()
 
+	const gridId = $props.id()
 	let gridShellEl = $state<HTMLDivElement | null>(null)
 	let gridTable = $state<ReturnType<typeof GridTable> | null>(null)
 	let rowMenu = $state<{ row: number; x: number; y: number } | null>(null)
@@ -526,6 +528,12 @@
 		tabindex="0"
 		role="grid"
 		aria-label="Table data"
+		aria-multiselectable="true"
+		aria-rowcount={pageEntries.length + 1}
+		aria-colcount={columns.visible.names.length + 1}
+		aria-activedescendant={sel.cell && !editor.editing
+			? gridCellId(gridId, sel.cell.row, sel.cell.col)
+			: undefined}
 		onkeydown={onGridKeydown}
 		oncopy={onGridCopy}
 		onpaste={onGridPaste}
@@ -533,6 +541,7 @@
 		<GridTable
 			bind:this={gridTable}
 			{table}
+			idPrefix={gridId}
 			{pageEntries}
 			selectedRowIndex={sel.kind === 'rows' ? (sel.row ?? selectedRowIndex) : null}
 			isRowSelected={sel.isRowSelected}

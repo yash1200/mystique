@@ -65,6 +65,9 @@ test('three numeric cells show count and SUM', () => {
 	assert.equal(stats.avg, 2)
 	assert.match(formatSelectionStats(selectionStats([1, 2, 3])), /3 selected/)
 	assert.match(formatSelectionStats(selectionStats([1, 2, 3])), /SUM 6/)
+	// No exponent notation for large sums; three decimals, no grouping.
+	assert.match(formatSelectionStats(selectionStats([1e21, 0])), /SUM 1000000000000000000000 /)
+	assert.match(formatSelectionStats(selectionStats([1.23456, 1000])), /SUM 1001\.235 · AVG 500\.617/)
 	assert.equal(selectionStats(['9007199254740993']).sum, null)
 	assert.equal(selectionStats(['note']).sum, null)
 })

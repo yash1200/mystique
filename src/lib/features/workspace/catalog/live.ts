@@ -71,10 +71,7 @@ export async function ensureLiveCatalog(
 		// A refresh re-reads the server, not the backend's metadata cache.
 		await dropBackendMetadata(engineSessionId)
 	}
-	catalogStore.loadInFlight = {
-		...catalogStore.loadInFlight,
-		[connectionId]: true,
-	}
+	catalogStore.loadInFlight[connectionId] = true
 	catalogStore.patchStatus(connectionId, { refreshing: true })
 	catalogStore.setError(connectionId, null)
 	let sessionId = engineSessionId
@@ -84,10 +81,7 @@ export async function ensureLiveCatalog(
 			includeObjects,
 		})
 		applyLiveCatalog(connectionId, live, preferredDatabase, engine)
-		catalogStore.liveKey = {
-			...catalogStore.liveKey,
-			[connectionId]: sessionId,
-		}
+		catalogStore.liveKey[connectionId] = sessionId
 		clearCatalogFailure(connectionId)
 	} catch (e) {
 		const session = workspaceSession.sessions.find(
@@ -104,10 +98,7 @@ export async function ensureLiveCatalog(
 					includeObjects,
 				})
 				applyLiveCatalog(connectionId, live, preferredDatabase, engine)
-				catalogStore.liveKey = {
-					...catalogStore.liveKey,
-					[connectionId]: sessionId,
-				}
+				catalogStore.liveKey[connectionId] = sessionId
 				clearCatalogFailure(connectionId)
 				catalogStore.setError(connectionId, null)
 				return
@@ -121,10 +112,7 @@ export async function ensureLiveCatalog(
 			catalogStore.setDatabases(connectionId, [])
 		}
 	} finally {
-		catalogStore.loadInFlight = {
-			...catalogStore.loadInFlight,
-			[connectionId]: false,
-		}
+		catalogStore.loadInFlight[connectionId] = false
 		catalogStore.patchStatus(connectionId, { refreshing: false })
 	}
 }

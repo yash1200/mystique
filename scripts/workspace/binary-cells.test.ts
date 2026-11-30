@@ -60,6 +60,7 @@ describe('binary cells', () => {
 		expect(bytes.length).toBe(16)
 		expect(toHex(bytes)).toBe(PNG.slice(2))
 		expect(toBase64(binaryBytes('\\x4d616e'))).toBe('TWFu')
+		expect([...binaryBytes('\\x4d6')]).toEqual([0x4d])
 		const rows = hexDump(binaryBytes('\\x48656c6c6f00ff'))
 		expect(rows).toHaveLength(1)
 		expect(rows[0]?.offset).toBe('00000000')

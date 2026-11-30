@@ -137,9 +137,9 @@ export function applyAgentEvent(run: LiveRun, event: AgentEvent): LiveRun {
 	}
 }
 
-/** Compact token count for the footer: 950, 1.2k, 34k. */
+const compactTokens = new Intl.NumberFormat(undefined, { notation: 'compact' })
+
+/** Compact token count for the footer, in the user's locale: 950, 1.2K, 34K. */
 export function formatTokens(n: number): string {
-	if (n < 1000) return String(n)
-	if (n < 10_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`
-	return `${Math.round(n / 1000)}k`
+	return compactTokens.format(n)
 }

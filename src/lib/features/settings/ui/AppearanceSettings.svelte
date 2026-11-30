@@ -83,21 +83,30 @@
 	{#each schemes as scheme (scheme)}
 		<section class="flex animate-rise flex-col gap-2.5" aria-labelledby="theme-{scheme}">
 			<h4 id="theme-{scheme}" class="m-0 label-caps">{SCHEME_TITLES[scheme]}</h4>
-			<div class="grid grid-cols-[repeat(auto-fill,minmax(min(10.625rem,100%),1fr))] gap-3">
+			<div
+				class="grid grid-cols-[repeat(auto-fill,minmax(min(10.625rem,100%),1fr))] gap-3"
+				role="radiogroup"
+				aria-labelledby="theme-{scheme}"
+			>
 				{#each themesFor(scheme) as theme (theme.id)}
 					{@const on = picked(theme)}
-					<button
-						type="button"
+					<label
 						class={cn(
-							'flex flex-col gap-2 rounded-lg border bg-field p-2 text-left',
+							'relative flex cursor-pointer flex-col gap-2 rounded-lg border border-line-strong bg-field p-2 text-left',
 							'transition-[border-color,box-shadow,transform] duration-200 ease-spring hover:-translate-y-0.5',
-							on
-								? 'border-accent shadow-[0_0_0_3px_var(--accent-soft)]'
-								: 'border-line-strong hover:border-fg-muted',
+							'hover:not-has-checked:border-fg-muted has-checked:border-accent has-checked:shadow-[0_0_0_3px_var(--accent-soft)]',
+							'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
 						)}
-						aria-pressed={on}
-						onclick={() => pick(theme)}
 					>
+						<!-- Visually hidden, still focusable: arrow keys move the choice. -->
+						<input
+							type="radio"
+							class="sr-only"
+							name="theme-{scheme}"
+							value={theme.id}
+							checked={on}
+							onchange={() => pick(theme)}
+						/>
 						<!-- A miniature window in the theme's own tokens. -->
 						<span
 							class="flex h-[5.25rem] overflow-hidden rounded-md bg-app shadow-[inset_0_0_0_1px_var(--line)]"
@@ -127,7 +136,7 @@
 								</span>
 							{/if}
 						</span>
-					</button>
+					</label>
 				{/each}
 			</div>
 		</section>

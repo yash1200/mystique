@@ -175,10 +175,24 @@
 
 	$effect(() => {
 		if (!live || !engineSessionId) return
-		const id = window.setInterval(() => {
+		// No polling while the window is hidden; refresh once on return and restart.
+		let id: number | undefined
+		const start = () => {
+			window.clearInterval(id)
+			id = document.hidden
+				? undefined
+				: window.setInterval(() => void load({ quiet: true }), LIVE_EVERY_MS)
+		}
+		const onVisible = () => {
 			if (!document.hidden) void load({ quiet: true })
-		}, LIVE_EVERY_MS)
-		return () => window.clearInterval(id)
+			start()
+		}
+		start()
+		document.addEventListener('visibilitychange', onVisible)
+		return () => {
+			window.clearInterval(id)
+			document.removeEventListener('visibilitychange', onVisible)
+		}
 	})
 </script>
 

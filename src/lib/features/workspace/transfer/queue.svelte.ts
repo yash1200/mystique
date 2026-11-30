@@ -85,8 +85,7 @@ export class TransferQueue {
 			message: null,
 			throughTransaction: !!spec.throughTransaction,
 		}
-		let resolve!: (task: TransferTask) => void
-		const done = new Promise<TransferTask>((r) => (resolve = r))
+		const { promise: done, resolve } = Promise.withResolvers<TransferTask>()
 		this.#pending.set(id, { run, executionId: this.#newId(), resolve })
 		this.tasks = [...this.tasks, task]
 		this.#pump(spec.connectionId)

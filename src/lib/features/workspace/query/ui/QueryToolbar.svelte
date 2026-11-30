@@ -79,15 +79,11 @@
 		{ id: 'analyze', label: 'Explain with actual rows' },
 	]
 
-	let explainMenu = $state<{ x: number; y: number } | null>(null)
+	/** The trigger while its menu is open. */
+	let explainMenu = $state<HTMLElement | null>(null)
 
 	function openExplainMenu(e: MouseEvent) {
-		if (explainMenu) {
-			explainMenu = null
-			return
-		}
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-		explainMenu = { x: rect.left, y: rect.bottom + 4 }
+		explainMenu = explainMenu ? null : (e.currentTarget as HTMLElement)
 	}
 
 	function pickExplain(id: string) {
@@ -245,8 +241,7 @@
 
 {#if explainMenu}
 	<ContextMenu
-		x={explainMenu.x}
-		y={explainMenu.y}
+		anchor={explainMenu}
 		items={EXPLAIN_ITEMS}
 		ariaLabel="Explain"
 		onpick={pickExplain}

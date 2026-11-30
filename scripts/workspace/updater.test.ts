@@ -229,8 +229,8 @@ describe('update notice', () => {
 			}
 			await settle()
 			text = target.textContent ?? ''
-			expect(text).toContain('5.0 of 10.0 MB')
-			expect(target.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('50')
+			expect(text).toContain('5 MB of 10 MB')
+			expect(target.querySelector('progress')?.value).toBe(50)
 
 			updater.phase = { kind: 'ready', update: info }
 			await settle()

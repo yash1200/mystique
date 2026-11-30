@@ -13,10 +13,10 @@
 
 :root {
 	--mds-font-ui:
-		'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+		'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
 		sans-serif;
 	--mds-font-mono:
-		'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+		'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
 	/* Shape — 4 px rhythm */
 	--mds-radius-xs: 0.25rem; /* 4px — kbd, badges */
@@ -81,18 +81,18 @@
 	--accent-hover: #62dcae;
 	--on-accent: #03140d;
 	--accent-text: #62dcae;
-	--accent-soft: rgb(62 207 155 / 0.12);
-	--ring: rgb(62 207 155 / 0.42);
+	--accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+	--ring: color-mix(in oklab, var(--accent) 42%, transparent);
 
 	--warn: #f5b041;
-	--warn-soft: rgb(245 176 65 / 0.12);
+	--warn-soft: color-mix(in oklab, var(--warn) 12%, transparent);
 	--danger: #f87171;
-	--danger-soft: rgb(248 113 113 / 0.12);
+	--danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
 	--on-danger: #1f0606;
 	--info: #6ea8fe;
-	--info-soft: rgb(110 168 254 / 0.12);
+	--info-soft: color-mix(in oklab, var(--info) 12%, transparent);
 	--violet: #b49cff;
-	--violet-soft: rgb(180 156 255 / 0.13);
+	--violet-soft: color-mix(in oklab, var(--violet) 13%, transparent);
 
 	--scrim: rgb(4 5 7 / 0.66);
 	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -146,18 +146,18 @@
 	--accent-hover: #066b48;
 	--on-accent: #ffffff;
 	--accent-text: #067049;
-	--accent-soft: rgb(8 127 86 / 0.1);
-	--ring: rgb(8 127 86 / 0.35);
+	--accent-soft: color-mix(in oklab, var(--accent) 10%, transparent);
+	--ring: color-mix(in oklab, var(--accent) 35%, transparent);
 
 	--warn: #9a5800;
 	--warn-soft: rgb(224 149 26 / 0.14);
 	--danger: #c62828;
-	--danger-soft: rgb(198 40 40 / 0.09);
+	--danger-soft: color-mix(in oklab, var(--danger) 9%, transparent);
 	--on-danger: #ffffff;
 	--info: #1d5fd1;
-	--info-soft: rgb(29 95 209 / 0.09);
+	--info-soft: color-mix(in oklab, var(--info) 9%, transparent);
 	--violet: #6d4bd8;
-	--violet-soft: rgb(109 75 216 / 0.1);
+	--violet-soft: color-mix(in oklab, var(--violet) 10%, transparent);
 
 	--scrim: rgb(20 24 30 / 0.28);
 	--shadow-1: 0 1px 2px rgb(16 24 40 / 0.06);
@@ -213,18 +213,18 @@
 	--accent-hover: #b3a6ff;
 	--on-accent: #0c0727;
 	--accent-text: #b3a6ff;
-	--accent-soft: rgb(157 140 255 / 0.14);
-	--ring: rgb(157 140 255 / 0.45);
+	--accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+	--ring: color-mix(in oklab, var(--accent) 45%, transparent);
 
 	--warn: #f5b041;
-	--warn-soft: rgb(245 176 65 / 0.12);
+	--warn-soft: color-mix(in oklab, var(--warn) 12%, transparent);
 	--danger: #ff7b8a;
-	--danger-soft: rgb(255 123 138 / 0.12);
+	--danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
 	--on-danger: #22060b;
 	--info: #6fc3ff;
-	--info-soft: rgb(111 195 255 / 0.12);
+	--info-soft: color-mix(in oklab, var(--info) 12%, transparent);
 	--violet: #e08cff;
-	--violet-soft: rgb(224 140 255 / 0.12);
+	--violet-soft: color-mix(in oklab, var(--violet) 12%, transparent);
 
 	--scrim: rgb(3 4 10 / 0.7);
 	--shadow-1: 0 1px 2px rgb(0 0 0 / 0.45);
@@ -259,18 +259,18 @@
 	--accent-hover: #a8380a;
 	--on-accent: #ffffff;
 	--accent-text: #b13c0b;
-	--accent-soft: rgb(194 65 12 / 0.1);
-	--ring: rgb(194 65 12 / 0.32);
+	--accent-soft: color-mix(in oklab, var(--accent) 10%, transparent);
+	--ring: color-mix(in oklab, var(--accent) 32%, transparent);
 
 	--warn: #8f5a00;
 	--warn-soft: rgb(224 149 26 / 0.16);
 	--danger: #b42318;
-	--danger-soft: rgb(180 35 24 / 0.09);
+	--danger-soft: color-mix(in oklab, var(--danger) 9%, transparent);
 	--on-danger: #ffffff;
 	--info: #2756b8;
-	--info-soft: rgb(39 86 184 / 0.09);
+	--info-soft: color-mix(in oklab, var(--info) 9%, transparent);
 	--violet: #7a45c9;
-	--violet-soft: rgb(122 69 201 / 0.1);
+	--violet-soft: color-mix(in oklab, var(--violet) 10%, transparent);
 
 	--scrim: rgb(40 30 15 / 0.25);
 	--shadow-1: 0 1px 2px rgb(60 40 10 / 0.07);

@@ -71,19 +71,15 @@ class TimedUnlocks {
 	/** A disconnect ends it (the backend already did). */
 	forget = (sessionId: string | null | undefined) => {
 		if (!sessionId || !(sessionId in this.#until)) return
-		const next = { ...this.#until }
-		delete next[sessionId]
-		this.#until = next
+		delete this.#until[sessionId]
 		this.#sync()
 	}
 
 	#apply(status: TimedUnlockStatus) {
 		this.now = Date.now()
 		const deadline = deadlineFrom(status.remainingMs, this.now)
-		const next = { ...this.#until }
-		if (deadline == null) delete next[status.sessionId]
-		else next[status.sessionId] = deadline
-		this.#until = next
+		if (deadline == null) delete this.#until[status.sessionId]
+		else this.#until[status.sessionId] = deadline
 		this.#sync()
 	}
 
@@ -100,11 +96,13 @@ class TimedUnlocks {
 
 	#tick() {
 		this.now = Date.now()
-		const live = Object.entries(this.#until).filter(([, until]) => until > this.now)
-		if (live.length !== Object.keys(this.#until).length) {
-			this.#until = Object.fromEntries(live)
-			this.#sync()
+		let dropped = false
+		for (const [id, until] of Object.entries(this.#until)) {
+			if (until > this.now) continue
+			delete this.#until[id]
+			dropped = true
 		}
+		if (dropped) this.#sync()
 	}
 }
 

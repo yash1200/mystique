@@ -136,13 +136,15 @@
 			<span class="label-caps">Target</span>
 			<span class="truncate font-mono text-[0.84375rem] select-text" title={target}>{target}</span>
 		</div>
-		<Button size="sm" aria-label="Copy target" onclick={copyTarget}>
+		<Button size="sm" onclick={copyTarget}>
 			{#if copied}
 				<Icon name="check" class="animate-rise text-accent-text" />Copied
 			{:else}
 				<Icon name="copy" />Copy
 			{/if}
 		</Button>
+		<!-- Outside the button: a live region inside one is not reliably announced. -->
+		<p class="sr-only" role="status">{copied ? 'Copied' : ''}</p>
 	</div>
 
 	<ConnectionFactGrid {facts} layout="fluid" />

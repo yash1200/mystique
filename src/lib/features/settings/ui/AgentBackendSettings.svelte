@@ -35,7 +35,6 @@
 	let results = $state<Record<string, Result>>({})
 	/** `new` for Custom agent…, an agent id for Edit, or closed. */
 	let form = $state<string | null>(null)
-	let showMissing = $state(false)
 
 	onMount(() => {
 		acpSettings.load(true).catch((e: unknown) => (error = errorMessage(e)))
@@ -309,55 +308,50 @@
 	</div>
 
 	{#if groups.missing.length > 0}
-		<div>
-			<button
-				type="button"
-				class="flex w-full items-center gap-1.5 border-0 bg-transparent p-0 text-left text-label font-medium text-fg-secondary hover:text-fg"
-				aria-expanded={showMissing}
-				onclick={() => (showMissing = !showMissing)}
+		<details class="group">
+			<summary
+				class="flex w-full cursor-pointer list-none items-center gap-1.5 text-label font-medium text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden"
 			>
-				<Icon name={showMissing ? 'chevron-down' : 'chevron-right'} />
+				<Icon name="chevron-right" class="group-open:rotate-90" />
 				Not installed ({groups.missing.length})
-			</button>
-			{#if showMissing}
-				<ul
-					class="m-0 mt-1.5 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0"
-					aria-label="Agents not installed"
-				>
-					{#each groups.missing as agent (agent.catalogId)}
-						<li class="flex items-center gap-3 px-3 py-2">
-							<Badge>{agent.mark}</Badge>
-							<div class="min-w-0 flex-1">
-								<p class="m-0 truncate text-label font-medium text-fg">{agent.name}</p>
-								<p
-									class="m-0 truncate font-mono text-caption text-fg-muted"
-									title={agent.install}
-								>
-									{agent.install}
-								</p>
-							</div>
-							<Button
-								size="sm"
-								variant="ghost"
-								onclick={() => void copy(agent.install, 'install command')}
+			</summary>
+			<ul
+				class="m-0 mt-1.5 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0"
+				aria-label="Agents not installed"
+			>
+				{#each groups.missing as agent (agent.catalogId)}
+					<li class="flex items-center gap-3 px-3 py-2">
+						<Badge>{agent.mark}</Badge>
+						<div class="min-w-0 flex-1">
+							<p class="m-0 truncate text-label font-medium text-fg">{agent.name}</p>
+							<p
+								class="m-0 truncate font-mono text-caption text-fg-muted"
+								title={agent.install}
 							>
-								Copy command
-							</Button>
-							<Button
-								size="sm"
-								variant="ghost"
-								onclick={() => void copy(agent.homepage, 'link')}
-							>
-								Copy link
-							</Button>
-						</li>
-					{/each}
-				</ul>
-				<p class="m-0 mt-1 text-caption text-fg-muted">
-					Install an agent from your terminal, then rescan.
-				</p>
-			{/if}
-		</div>
+								{agent.install}
+							</p>
+						</div>
+						<Button
+							size="sm"
+							variant="ghost"
+							onclick={() => void copy(agent.install, 'install command')}
+						>
+							Copy command
+						</Button>
+						<Button
+							size="sm"
+							variant="ghost"
+							onclick={() => void copy(agent.homepage, 'link')}
+						>
+							Copy link
+						</Button>
+					</li>
+				{/each}
+			</ul>
+			<p class="m-0 mt-1 text-caption text-fg-muted">
+				Install an agent from your terminal, then rescan.
+			</p>
+		</details>
 	{/if}
 
 	<div>

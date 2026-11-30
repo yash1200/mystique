@@ -24,7 +24,7 @@
 		type LargeLoader,
 	} from '#features/workspace/data-grid'
 	import { appPrefs } from '#lib/app'
-	import { onMount, untrack } from 'svelte'
+	import { onMount, tick, untrack } from 'svelte'
 	import {
 		copyColumnName,
 		copyResultCells,
@@ -58,6 +58,8 @@
 		rows: unknown[][]
 		/** Absolute index of rows[0] in the full result set (for # column). */
 		pageStart: number
+		/** Rows in the full result set, across pages. */
+		total?: number
 		/** Loads a large value in full. Absent when no session is live. */
 		loadLarge?: LargeLoader | null
 	}
@@ -67,6 +69,7 @@
 		sources = [],
 		rows,
 		pageStart,
+		total,
 		identStyle = 'postgres',
 		loadLarge = null,
 	}: Props = $props()
@@ -98,6 +101,18 @@
 		const out = new Array<number>(n)
 		for (let i = 0; i < n; i++) out[i] = start + i
 		return out
+	})
+	const gridId = $props.id()
+	const cellId = (row: number, col: number) => `${gridId}-${row}-${col}`
+	const rowHeadId = (row: number) => `${gridId}-${row}-i`
+	/** The focused cell (or row, in row mode) while it is rendered in the window. */
+	const activeId = $derived.by(() => {
+		const cell = sel.kind === 'cells' ? sel.cell : null
+		const row = cell ? cell.row : sel.kind === 'rows' ? sel.row : null
+		if (row == null) return undefined
+		const local = row - pageStart
+		if (local < win.start || local >= Math.min(win.end, totalRows)) return undefined
+		return cell ? cellId(cell.row, cell.col) : rowHeadId(row)
 	})
 	const bodyH = $derived(totalRows * ROW_H)
 	const innerH = $derived(HEADER_H + bodyH)
@@ -226,16 +241,13 @@
 			el.scrollLeft = 0
 			return
 		}
-		const target = el.querySelector(`[data-result-col="${col}"]`)
-		if (!(target instanceof HTMLElement)) return
-		const parent = el.getBoundingClientRect()
-		const box = target.getBoundingClientRect()
-		const pad = 8
-		if (box.left < parent.left + pad) {
-			el.scrollLeft += box.left - parent.left - pad
-		} else if (box.right > parent.right - pad) {
-			el.scrollLeft += box.right - parent.right + pad
-		}
+		// The row may only render once the window catches up with the scroll.
+		// scroll-padding on the scroller keeps the cell clear of the sticky header and the edges.
+		void tick().then(() =>
+			document
+				.getElementById(cellId(absRow, col))
+				?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+		)
 	}
 
 	function clampCol(col: number): number {
@@ -391,11 +403,12 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	class="qrg-scroll min-h-0 flex-1 outline-none"
-	style="--qrg-row-h: {ROW_H}px; --qrg-cols: {colLayout.template}; --qrg-min-w: {colLayout.total}px"
+	style="--qrg-row-h: {ROW_H}px; --qrg-cols: {colLayout.template}; --qrg-min-w: {colLayout.total}px; scroll-padding: {HEADER_H}px 8px 0"
 	bind:this={scrollEl}
 	tabindex="0"
 	role="grid"
-	aria-rowcount={totalRows}
+	aria-activedescendant={activeId}
+	aria-rowcount={(total ?? pageStart + totalRows) + 1}
 	aria-colcount={columns.length + 1}
 	aria-label="Query results"
 	data-query-results-scroll
@@ -404,7 +417,7 @@
 	oncontextmenu={onGridContextMenu}
 >
 	<div class="qrg-inner" style="height: {innerH}px">
-		<div class="qrg-head bg-raised" role="row" style="height: {HEADER_H}px">
+		<div class="qrg-head bg-raised" role="row" aria-rowindex={1} style="height: {HEADER_H}px">
 			<div
 				data-result-index-col
 				role="columnheader"
@@ -442,10 +455,11 @@
 						class="qrg-row"
 						style="height: {ROW_H}px"
 						role="row"
-						aria-rowindex={absolute + 1}
+						aria-rowindex={absolute + 2}
 						aria-selected={sel.isRowSelected(absolute)}
 					>
 						<div
+							id={rowHeadId(absolute)}
 							data-result-index
 							data-result-row={absolute}
 							data-cell-row={sel.rowHasCell(absolute) ? '' : undefined}
@@ -460,6 +474,7 @@
 							{@const isFocused =
 								sel.cell?.row === absolute && sel.cell.col === ci}
 							<div
+								id={cellId(absolute, ci)}
 								data-result-cell
 								data-result-col={ci}
 								data-result-row={absolute}

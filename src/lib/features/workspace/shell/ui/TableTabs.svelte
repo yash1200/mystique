@@ -9,6 +9,7 @@
 	} from '#features/workspace/catalog'
 	import { tick } from 'svelte'
 	import { flip } from 'svelte/animate'
+	import { prefersReducedMotion } from 'svelte/motion'
 	import type { WorkspaceTab } from '#features/workspace/session'
 
 	interface Props {
@@ -42,32 +43,46 @@
 		objectKindById = {},
 	}: Props = $props()
 
-	const flipMs =
-		typeof window !== 'undefined' &&
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches
-			? 0
-			: 140
+	const flipMs = $derived(prefersReducedMotion.current ? 0 : 140)
 
 	let tablistEl = $state<HTMLDivElement | undefined>(undefined)
 
-	$effect(() => {
-		const id = activeTabId
-		const root = tablistEl
-		if (!id || !root) return
-		void tick().then(() => {
-			requestAnimationFrame(() => {
-				const el = root.querySelector(`[data-drag-id="${CSS.escape(id)}"]`)
-				if (!(el instanceof HTMLElement)) return
-				el.scrollIntoView({
-					inline: 'nearest',
-					block: 'nearest',
-					behavior: 'auto',
-				})
-			})
-		})
-	})
-
 	const tabIds = $derived(tabs.map((t) => t.id))
+	/** The one Tab stop: the active tab, else the first. */
+	const stopId = $derived(tabIds.includes(activeTabId ?? '') ? activeTabId : (tabIds[0] ?? null))
+
+	function focusTab(id: string | null) {
+		if (!id) return
+		tablistEl
+			?.querySelector<HTMLElement>(`[data-drag-id="${CSS.escape(id)}"] [role="tab"]`)
+			?.focus()
+	}
+
+	/** Roving tabindex: arrows/Home/End select and focus; Delete/Backspace closes. */
+	function onTabKeydown(e: KeyboardEvent, id: string) {
+		// Alt+Arrow belongs to Draggable (keyboard reorder).
+		if (e.altKey || e.metaKey || e.ctrlKey) return
+		if (e.key === 'Delete' || e.key === 'Backspace') {
+			e.preventDefault()
+			onclose(id)
+			// Closed at once (no unsaved prompt took focus): keep focus in the strip.
+			void tick().then(() => {
+				if (!document.activeElement || document.activeElement === document.body) focusTab(stopId)
+			})
+			return
+		}
+		const i = tabIds.indexOf(id)
+		const next =
+			e.key === 'ArrowRight' ? tabIds[Math.min(tabIds.length - 1, i + 1)]
+			: e.key === 'ArrowLeft' ? tabIds[Math.max(0, i - 1)]
+			: e.key === 'Home' ? tabIds[0]
+			: e.key === 'End' ? tabIds.at(-1)
+			: null
+		if (!next) return
+		e.preventDefault()
+		onactivate(next)
+		focusTab(next)
+	}
 	const canReorder = $derived(!!onreorder && tabs.length > 1)
 
 	function tabById(id: string): WorkspaceTab | undefined {
@@ -212,119 +227,130 @@
 >
 	{#snippet children(drag)}
 		<div
-			bind:this={tablistEl}
 			class={cn(
-				'scrollbar-none flex h-control-sm shrink-0 items-stretch overflow-x-auto overscroll-x-contain border-b border-line bg-side',
+				'flex h-control-sm min-w-0 flex-1 shrink-0 items-stretch border-b border-line bg-side',
 				production && 'bg-warning/6',
 				drag.draggingId && 'cursor-grabbing select-none',
 			)}
 			style={connectionColor
 				? `--connection-color: ${connectionColor}`
 				: undefined}
-			role="tablist"
-			aria-label="Workspace tabs"
-			onwheel={(e) => {
-				const el = e.currentTarget
-				if (el.scrollWidth <= el.clientWidth) return
-				if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
-				el.scrollLeft += e.deltaY
-				e.preventDefault()
-			}}
 		>
-			{#each tabs as tab (tab.id)}
-				{@const active = activeTabId === tab.id}
-				{@const dirty = !!tab.dirty}
-				{@const dragging = drag.draggingId === tab.id}
-				{@const edge = drag.dropEdge(tab.id)}
-				<div
-					data-drag-id={tab.id}
-					animate:flip={{ duration: flipMs }}
-					class={cn(
-						'group/tab relative flex max-w-56 shrink-0 items-stretch border-r border-line',
-						canReorder && !drag.draggingId && 'cursor-grab',
-						dragging && 'pointer-events-none cursor-grabbing opacity-35',
-						'transition-colors duration-150 ease-standard',
-						active
-							? 'bg-app text-fg'
-							: 'bg-transparent text-fg-secondary hover:bg-hover hover:text-fg',
-					)}
-					role="presentation"
-					onpointerdown={(e) => drag.start(e, tab.id)}
-					oncontextmenu={(e) => onTabContextMenu(tab.id, e)}
-				>
-					{#if connectionColor && active}
-						<span class="absolute inset-x-0 top-0 h-0.5 bg-conn" aria-hidden="true"></span>
-					{/if}
-					{#if edge === 'before' || edge === 'after'}
-						<span
-							class={cn(
-								'pointer-events-none absolute inset-y-0.5 z-10 w-0.5 rounded-full bg-accent',
-								edge === 'before' ? '-left-px' : '-right-px',
-							)}
-							aria-hidden="true"
-						></span>
-					{/if}
-					<button
-						type="button"
-						role="tab"
-						aria-selected={active}
-						draggable="false"
-						class={cn(
-							'flex min-w-0 flex-1 items-center gap-1 border-none bg-transparent px-2.5 text-left text-label font-medium leading-none',
-							canReorder &&
-								(drag.draggingId ? 'cursor-grabbing' : 'cursor-grab'),
-						)}
-						title={dirty
-							? `${tab.kind === 'structure' ? `Structure: ${tabLabel(tab)}` : tab.title} (unsaved changes)`
-							: tab.kind === 'structure'
-								? `Structure: ${tabLabel(tab)}`
-								: tab.title}
-						onclick={() => {
-							if (drag.ateClick()) return
-							onactivate(tab.id)
+			<div
+				bind:this={tablistEl}
+				class="scrollbar-none flex min-w-0 items-stretch overflow-x-auto overscroll-x-contain"
+				role="tablist"
+				aria-label="Workspace tabs"
+				onwheel={(e) => {
+					const el = e.currentTarget
+					if (el.scrollWidth <= el.clientWidth) return
+					if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+					el.scrollLeft += e.deltaY
+					e.preventDefault()
+				}}
+			>
+				{#each tabs as tab (tab.id)}
+					{@const active = activeTabId === tab.id}
+					{@const dirty = !!tab.dirty}
+					{@const dragging = drag.draggingId === tab.id}
+					{@const edge = drag.dropEdge(tab.id)}
+					<div
+						data-drag-id={tab.id}
+						animate:flip={{ duration: flipMs }}
+						{@attach (el) => {
+							if (active) el.scrollIntoView({ inline: 'nearest', block: 'nearest' })
 						}}
-					>
-						{@render kindMark(tab)}
-						<span class="min-w-0 truncate leading-normal">{tabLabel(tab)}</span>
-					</button>
-					<button
-						type="button"
-						data-tab-close
-						draggable="false"
 						class={cn(
-							'group/close mr-1 flex size-6 shrink-0 self-center items-center justify-center rounded-sm border-none bg-transparent text-fg-muted',
-							'transition-[color,background-color,opacity] duration-150 ease-standard hover:bg-pressed hover:text-fg',
-							dirty && 'text-warning',
-							// Clean inactive tabs: show close only when the tab row is hovered
-							!dirty && !active && 'opacity-0 group-hover/tab:opacity-100',
+							'group/tab relative flex max-w-56 shrink-0 items-stretch border-r border-line',
+							canReorder && !drag.draggingId && 'cursor-grab',
+							dragging && 'pointer-events-none cursor-grabbing opacity-35',
+							'transition-colors duration-150 ease-standard',
+							active
+								? 'bg-app text-fg'
+								: 'bg-transparent text-fg-secondary hover:bg-hover hover:text-fg',
 						)}
-						aria-label={dirty
-							? `Unsaved, close ${tabLabel(tab)}`
-							: `Close ${tabLabel(tab)}`}
-						title={dirty ? 'Unsaved changes. Click to close.' : 'Close'}
-						onclick={(e) => {
-							e.stopPropagation()
-							onclose(tab.id)
-						}}
+						role="presentation"
+						onpointerdown={(e) => drag.start(e, tab.id)}
+						oncontextmenu={(e) => onTabContextMenu(tab.id, e)}
 					>
-						<!-- Dirty: an amber dot, like the grid's unsaved changes; hover reveals close -->
-						{#if dirty}
+						{#if connectionColor && active}
+							<span class="absolute inset-x-0 top-0 h-0.5 bg-conn" aria-hidden="true"></span>
+						{/if}
+						{#if edge === 'before' || edge === 'after'}
 							<span
-								class="size-2 rounded-full bg-warning group-hover/close:hidden"
+								class={cn(
+									'pointer-events-none absolute inset-y-0.5 z-10 w-0.5 rounded-full bg-accent',
+									edge === 'before' ? '-left-px' : '-right-px',
+								)}
 								aria-hidden="true"
 							></span>
-							<Icon
-								name="close"
-								class="hidden size-3.5 group-hover/close:block"
-							/>
-						{:else}
-							<Icon name="close" class="size-3.5" />
 						{/if}
-					</button>
-				</div>
-			{/each}
+						<button
+							type="button"
+							role="tab"
+							aria-selected={active}
+							aria-keyshortcuts={canReorder ? 'Delete Alt+ArrowLeft Alt+ArrowRight' : 'Delete'}
+							tabindex={tab.id === stopId ? 0 : -1}
+							draggable="false"
+							class={cn(
+								'flex min-w-0 flex-1 items-center gap-1 border-none bg-transparent px-2.5 text-left text-label font-medium leading-none',
+								canReorder &&
+									(drag.draggingId ? 'cursor-grabbing' : 'cursor-grab'),
+							)}
+							title={dirty
+								? `${tab.kind === 'structure' ? `Structure: ${tabLabel(tab)}` : tab.title} (unsaved changes)`
+								: tab.kind === 'structure'
+									? `Structure: ${tabLabel(tab)}`
+									: tab.title}
+							onclick={() => {
+								if (drag.ateClick()) return
+								onactivate(tab.id)
+							}}
+							onkeydown={(e) => onTabKeydown(e, tab.id)}
+						>
+							{@render kindMark(tab)}
+							<span class="min-w-0 truncate leading-normal">{tabLabel(tab)}</span>
+						</button>
+						<button
+							type="button"
+							data-tab-close
+							tabindex="-1"
+							draggable="false"
+							class={cn(
+								'group/close mr-1 flex size-6 shrink-0 self-center items-center justify-center rounded-sm border-none bg-transparent text-fg-muted',
+								'transition-[color,background-color,opacity] duration-150 ease-standard hover:bg-pressed hover:text-fg',
+								dirty && 'text-warning',
+								// Clean inactive tabs: show close only when the tab row is hovered
+								!dirty && !active && 'opacity-0 group-hover/tab:opacity-100',
+							)}
+							aria-label={dirty
+								? `Unsaved, close ${tabLabel(tab)}`
+								: `Close ${tabLabel(tab)}`}
+							title={dirty ? 'Unsaved changes. Click to close.' : 'Close'}
+							onclick={(e) => {
+								e.stopPropagation()
+								onclose(tab.id)
+							}}
+						>
+							<!-- Dirty: an amber dot, like the grid's unsaved changes; hover reveals close -->
+							{#if dirty}
+								<span
+									class="size-2 rounded-full bg-warning group-hover/close:hidden"
+									aria-hidden="true"
+								></span>
+								<Icon
+									name="close"
+									class="hidden size-3.5 group-hover/close:block"
+								/>
+							{:else}
+								<Icon name="close" class="size-3.5" />
+							{/if}
+						</button>
+					</div>
+				{/each}
+			</div>
 
-			{#if onopenquery}
+			<!-- Outside the tablist: a tablist holds only tabs. -->			{#if onopenquery}
 				<!-- Sized like the tab close button: IconButton sm (28px) is the strip's full height. -->
 				<button
 					type="button"

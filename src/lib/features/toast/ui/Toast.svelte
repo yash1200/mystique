@@ -34,7 +34,6 @@
 		'flex max-w-panel-sm items-center gap-2.5 rounded-lg bg-raised py-2.5 pl-3.5 text-body font-medium text-pretty text-fg shadow-lg',
 		sticky || action ? 'pr-2' : 'pr-3.5',
 	)}
-	role={tone === 'danger' ? 'alert' : 'status'}
 	transition:toastSlide|global
 >
 	<Icon name={glyph[tone].name} class={cn('size-3.5', glyph[tone].ink)} />

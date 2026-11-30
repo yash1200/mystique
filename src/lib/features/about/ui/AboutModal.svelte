@@ -25,24 +25,19 @@
 
 	const TITLE_ID = 'about-title'
 	const COPIED_MS = 1600
-	const SPIN_MS = 900
 	const YEAR = new Date().getFullYear()
 
 	let version = $state<string | null>(null)
 	let copied = $state(false)
-	let spinning = $state(false)
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined
-	let spinTimer: ReturnType<typeof setTimeout> | undefined
+	let spinning: Animation | undefined
 
 	$effect(() => {
 		if (!open || version) return
 		void readAppVersion().then((v) => (version = v))
 	})
 
-	$effect(() => () => {
-		clearTimeout(copiedTimer)
-		clearTimeout(spinTimer)
-	})
+	$effect(() => () => clearTimeout(copiedTimer))
 
 	async function copyVersion() {
 		if (!version) return
@@ -56,11 +51,15 @@
 		copiedTimer = setTimeout(() => (copied = false), COPIED_MS)
 	}
 
-	function spin() {
-		spinning = false
-		requestAnimationFrame(() => (spinning = true))
-		clearTimeout(spinTimer)
-		spinTimer = setTimeout(() => (spinning = false), SPIN_MS)
+	/** One turn of the mark; a click mid-turn starts it again. None with reduced motion. */
+	function spin(e: MouseEvent) {
+		const mark = (e.currentTarget as HTMLElement).querySelector('img')
+		if (!mark || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+		spinning?.cancel()
+		spinning = mark.animate([{ rotate: '0deg' }, { rotate: '360deg' }], {
+			duration: 900,
+			easing: getComputedStyle(mark).getPropertyValue('--ease-emphasized').trim() || 'ease',
+		})
 	}
 
 	function openSettings() {
@@ -101,7 +100,7 @@
 					alt=""
 					width="64"
 					height="64"
-					class={cn('size-16 rounded-xl shadow-md', spinning && 'spin')}
+					class="size-16 rounded-xl shadow-md"
 				/>
 			</button>
 
@@ -133,8 +132,9 @@
 				>
 					<Icon name={copied ? 'check' : 'copy'} />
 				</span>
-				<span class="sr-only" aria-live="polite">{copied ? 'Copied' : ''}</span>
 			</button>
+			<!-- Outside the button: a live region inside one is not reliably announced. -->
+			<p class="sr-only" role="status">{copied ? 'Copied' : ''}</p>
 		</section>
 
 		<div class="px-5 pb-4">
@@ -183,21 +183,5 @@
 	}
 	.mark img {
 		transition: transform var(--duration-fast) var(--ease-standard);
-	}
-	.spin {
-		animation: spin 0.9s var(--ease-emphasized);
-	}
-	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.spin {
-			animation: none;
-		}
 	}
 </style>

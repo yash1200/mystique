@@ -69,6 +69,15 @@
 		return target === 'code' ? codeItems : valueTarget === target ? valueSuggestions : []
 	}
 
+	function optionId(target: string, index: number): string {
+		return `${listId}-${target}-${index}`
+	}
+
+	/** The highlighted option of `target`'s list, for the field's aria-activedescendant. */
+	function activeOption(target: string): string | undefined {
+		return active >= 0 && active < listFor(target).length ? optionId(target, active) : undefined
+	}
+
 	function pick(target: string, item: string) {
 		active = -1
 		if (target === 'code' && completions.length > 0) {
@@ -128,19 +137,21 @@
 			class="absolute top-full left-0 z-30 mt-1 max-h-48 max-w-full min-w-36 overflow-auto rounded-lg border border-line bg-raised p-1 shadow-md"
 		>
 			{#each items as item, i (item)}
-				<li role="option" aria-selected={i === active}>
-					<button
-						type="button"
-						tabindex="-1"
-						class="block w-full truncate rounded-md border-none bg-transparent px-2 py-1 text-left font-mono text-label text-fg hover:bg-hover {i ===
-						active
-							? 'bg-hover'
-							: ''}"
-						onmousedown={(e) => e.preventDefault()}
-						onclick={() => pick(target, item)}
-					>
-						{item}
-					</button>
+				<!-- The option is the click target; keys stay on the field (aria-activedescendant).
+				     mousedown (not pointerdown, which does not stop the focus move everywhere) keeps focus there. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events -->
+				<li
+					id={optionId(target, i)}
+					role="option"
+					aria-selected={i === active}
+					class="cursor-default truncate rounded-md px-2 py-1 font-mono text-label text-fg hover:bg-hover {i ===
+					active
+						? 'bg-hover'
+						: ''}"
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => pick(target, item)}
+				>
+					{item}
 				</li>
 			{/each}
 		</ul>
@@ -194,6 +205,7 @@
 						role="combobox"
 						aria-expanded={listFor(rule.id).length > 0}
 						aria-controls="{listId}-{rule.id}"
+						aria-activedescendant={activeOption(rule.id)}
 						aria-autocomplete="list"
 						oninput={(e) => {
 							onUpdateFirst({
@@ -218,6 +230,7 @@
 					role="combobox"
 					aria-expanded={codeItems.length > 0}
 					aria-controls="{listId}-code"
+					aria-activedescendant={activeOption('code')}
 					aria-autocomplete="list"
 					oninput={(e) => {
 						const el = e.currentTarget as HTMLInputElement
@@ -310,6 +323,7 @@
 							role="combobox"
 							aria-expanded={listFor(rule.id).length > 0}
 							aria-controls="{listId}-{rule.id}"
+							aria-activedescendant={activeOption(rule.id)}
 							aria-autocomplete="list"
 							oninput={(e) => {
 								onUpdateRule(rule.id, {

@@ -27,6 +27,7 @@
 	let { open, slots, onconfirm, oncancel }: Props = $props()
 
 	let rows = $state<Row[]>([])
+	const formId = $props.id()
 
 	$effect(() => {
 		if (!open) return
@@ -76,7 +77,8 @@
 		row.touched = true
 	}
 
-	function submit() {
+	function submit(e: SubmitEvent) {
+		e.preventDefault()
 		if (!ready) return
 		const values: unknown[] = []
 		for (const row of rows) {
@@ -98,11 +100,9 @@
 	title="Query parameters"
 	description="Values are sent as bound parameters, separate from the SQL."
 	size="md"
-	onkeydown={(e) => {
-		if (e.key === 'Enter') submit()
-	}}
 >
-	<div class="mt-3 flex flex-col gap-3">
+	<!-- Enter submits natively, which also leaves an IME's confirming Enter alone. -->
+	<form id={formId} class="mt-3 flex flex-col gap-3" onsubmit={submit}>
 		{#each rows as row, index (row.label + index)}
 			<div class="flex flex-col gap-1.5">
 				<div class="flex items-center gap-2">
@@ -181,11 +181,11 @@
 				{/if}
 			</div>
 		{/each}
-	</div>
+	</form>
 
 	{#snippet footer()}
 		<Button variant="ghost" size="sm" onclick={oncancel}>Cancel</Button>
-		<Button variant="primary" size="sm" disabled={!ready} onclick={submit}>
+		<Button type="submit" form={formId} variant="primary" size="sm" disabled={!ready}>
 			Run
 		</Button>
 	{/snippet}

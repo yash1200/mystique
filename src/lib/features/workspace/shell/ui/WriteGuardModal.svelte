@@ -12,11 +12,10 @@
 		typedNameOk,
 		currentWriteGuard,
 		resolveWriteGuard,
-		subscribeWriteGuard,
 	} from '#features/workspace/session'
-	import { onMount } from 'svelte'
+	import { untrack } from 'svelte'
 
-	let prompt = $state(currentWriteGuard())
+	const prompt = $derived(currentWriteGuard())
 	let typed = $state('')
 	/** Statement the row preview is for, and its result. */
 	let previewIndex = $state(0)
@@ -25,13 +24,14 @@
 	let previewError = $state<string | null>(null)
 	let previewRun = 0
 
-	onMount(() =>
-		subscribeWriteGuard(() => {
-			prompt = currentWriteGuard()
+	// Each new prompt starts with an empty name and no row preview.
+	$effect.pre(() => {
+		void prompt
+		untrack(() => {
 			typed = ''
 			resetPreview(0)
-		}),
-	)
+		})
+	})
 
 	const copy = $derived(prompt ? guardCopy(prompt) : null)
 	const production = $derived(prompt?.environment.trim().toLowerCase() === 'production')

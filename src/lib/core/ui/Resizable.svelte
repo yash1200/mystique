@@ -20,6 +20,8 @@
 		/** When set, drag delta is a percent of this element's size on `axis`. */
 		track?: HTMLElement | null
 		label: string
+		/** Id of the panel this sash resizes (`aria-controls`). Set for you when the panel is `children`. */
+		controls?: string
 		title?: string
 		dragging?: boolean
 		onresize?: (next: number) => void
@@ -40,6 +42,7 @@
 		variant = 'overlay',
 		track = null,
 		label,
+		controls,
 		title = 'Drag to resize · double-click to reset',
 		dragging = $bindable(false),
 		onresize,
@@ -189,21 +192,22 @@
 	)
 
 	const unit = $derived(track != null ? '%' : 'px')
+	const panelId = $props.id()
 </script>
 
 {#snippet handle()}
+	<!-- A focusable separator is the ARIA window splitter; the line runs across the drag axis. -->
+	<!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
 	<button
 		type="button"
-		role={variant === 'split' ? 'slider' : undefined}
-		aria-orientation={variant === 'split'
-			? axis === 'y'
-				? 'vertical'
-				: 'horizontal'
-			: undefined}
-		aria-valuemin={variant === 'split' ? min : undefined}
-		aria-valuemax={variant === 'split' ? max : undefined}
-		aria-valuenow={variant === 'split' ? Math.round(size) : undefined}
-		aria-label="{label} ({Math.round(size)}{unit})"
+		role="separator"
+		aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'}
+		aria-valuemin={min}
+		aria-valuemax={max}
+		aria-valuenow={Math.round(size)}
+		aria-valuetext="{Math.round(size)}{unit}"
+		aria-controls={controls ?? (children ? panelId : undefined)}
+		aria-label={label}
 		{title}
 		class={handleClass}
 		onpointerdown={onPointerDown}
@@ -220,7 +224,7 @@
 		style={axis === 'x' ? `width: ${size}px` : `height: ${size}px`}
 		{...rest}
 	>
-		<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+		<div id={panelId} class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 			{@render children()}
 		</div>
 		{@render handle()}

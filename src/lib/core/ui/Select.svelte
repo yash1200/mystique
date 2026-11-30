@@ -1,10 +1,12 @@
 <script lang="ts">
 	/**
 	 * Custom select — same look on every OS (no native <select> menu).
-	 * Menu is position:fixed so it isn’t clipped by overflow parents.
+	 * The menu is a popover in the top layer, so overflow parents and dialogs
+	 * cannot clip it. CSS anchor positioning places it; a JS measure is the
+	 * fallback where that is missing.
 	 */
 	import { cn, popover } from '#core/util'
-	import type { Snippet } from 'svelte'
+	import { untrack, type Snippet } from 'svelte'
 	import type { IconName } from '#icons'
 	import Icon from './Icon.svelte'
 
@@ -70,7 +72,35 @@
 	let highlighted = $state(-1)
 	let menuStyle = $state('')
 
-	const listId = $derived(id ? `${id}-listbox` : undefined)
+	const uid = $props.id()
+	const base = $derived(id ?? uid)
+	const listId = $derived(`${base}-listbox`)
+	const triggerName = `--select-${uid}`
+	const spanName = `--select-span-${uid}`
+	const anchorable = typeof CSS !== 'undefined' && CSS.supports('position-area: block-end')
+	const anchoredStyle = $derived(
+		menuAnchor
+			? // Span the anchor, inset so the border sits inside it; sit under the trigger.
+				[
+					`position-anchor:${triggerName}`,
+					'inset:auto',
+					'top:anchor(bottom)',
+					`left:calc(anchor(${spanName} left) + 6px)`,
+					`width:calc(anchor-size(${spanName} width) - 12px)`,
+					'margin:4px 0',
+					'max-height:240px',
+					'position-try-fallbacks:flip-block',
+				].join(';')
+			: [
+					`position-anchor:${triggerName}`,
+					'position-area:block-end span-inline-end',
+					'position-try-fallbacks:flip-block,flip-inline',
+					'position-try-order:most-height',
+					'margin:4px 0',
+					variant === 'quiet' ? 'width:max(anchor-size(width),224px)' : 'width:anchor-size(width)',
+					'max-height:min(240px,calc(100% - 8px))',
+				].join(';'),
+	)
 	const selected = $derived(
 		options.find((o) => String(o.value) === String(value)),
 	)
@@ -119,6 +149,8 @@
 		if (openUp) {
 			menuStyle = [
 				'position:fixed',
+				'inset:auto',
+				'margin:0',
 				`left:${left}px`,
 				`width:${width}px`,
 				`bottom:${Math.round(window.innerHeight - rect.top + gap)}px`,
@@ -127,6 +159,8 @@
 		} else {
 			menuStyle = [
 				'position:fixed',
+				'inset:auto',
+				'margin:0',
 				`left:${left}px`,
 				`width:${width}px`,
 				`top:${Math.round(rect.bottom + gap)}px`,
@@ -137,17 +171,34 @@
 
 	function openMenu() {
 		if (disabled || options.length === 0) return
-		// Style must exist before mount — empty style paints in-flow and
-		// the first open lands in the wrong place.
-		updateMenuPosition()
+		// Style must exist before mount, or the first open lands in the wrong place.
+		if (!anchorable) updateMenuPosition()
 		open = true
 		const current = options.findIndex((o) => o.value === value && !o.disabled)
 		highlighted = current >= 0 ? current : firstEnabledIndex()
-		requestAnimationFrame(() => {
-			updateMenuPosition()
-			listEl?.focus({ preventScroll: true })
-			scrollHighlightedIntoView()
+	}
+
+	/** Show the list in the top layer, anchored to the trigger, and move focus in. */
+	function showList(el: HTMLUListElement) {
+		return untrack(() => {
+			const span = anchorable ? menuAnchor : null
+			const restoreName = span?.style.getPropertyValue('anchor-name') ?? ''
+			span?.style.setProperty('anchor-name', spanName)
+			try {
+				el.showPopover({ source: triggerEl ?? undefined })
+			} catch {
+				// Older engines throw on the options argument.
+				el.showPopover?.()
+			}
+			el.focus({ preventScroll: true })
+			scrollHighlightedIntoView(el)
+			return () => span?.style.setProperty('anchor-name', restoreName)
 		})
+	}
+
+	function onListToggle(e: ToggleEvent) {
+		// Light dismiss (a click elsewhere) or Esc: focus stays where the user put it.
+		if (e.newState === 'closed' && open) closeMenu(false)
 	}
 
 	function closeMenu(focusTrigger = true) {
@@ -178,17 +229,17 @@
 		}
 	}
 
-	function scrollHighlightedIntoView() {
-		if (!listEl || highlighted < 0) return
-		const el = listEl.querySelector<HTMLElement>(
+	function scrollHighlightedIntoView(list = listEl) {
+		if (!list || highlighted < 0) return
+		const el = list.querySelector<HTMLElement>(
 			`[data-index="${highlighted}"]`,
 		)
 		if (!el) return
 		const top = el.offsetTop
 		const bottom = top + el.offsetHeight
-		if (top < listEl.scrollTop) listEl.scrollTop = top
-		else if (bottom > listEl.scrollTop + listEl.clientHeight) {
-			listEl.scrollTop = bottom - listEl.clientHeight
+		if (top < list.scrollTop) list.scrollTop = top
+		else if (bottom > list.scrollTop + list.clientHeight) {
+			list.scrollTop = bottom - list.clientHeight
 		}
 	}
 
@@ -248,18 +299,27 @@
 		}
 		if (e.key === 'Tab') {
 			closeMenu(false)
+			return
+		}
+		if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+			// Typeahead: the next enabled option after the highlight that starts with the key.
+			const key = e.key.toLowerCase()
+			for (let n = 1; n <= options.length; n++) {
+				const i = (highlighted + n + options.length) % options.length
+				const opt = options[i]
+				if (opt && !opt.disabled && opt.label.toLowerCase().startsWith(key)) {
+					highlighted = i
+					scrollHighlightedIntoView()
+					return
+				}
+			}
 		}
 	}
 
-	// Outside click + scroll/resize while open
+	// Without anchor positioning, follow the trigger through scroll and resize.
 	$effect(() => {
-		if (!open) return
+		if (!open || anchorable) return
 
-		const onPointerDown = (e: PointerEvent) => {
-			const t = e.target as Node | null
-			if (triggerEl?.contains(t) || listEl?.contains(t)) return
-			closeMenu(false)
-		}
 		const onReposition = () => updateMenuPosition()
 		const onScroll = (e: Event) => {
 			// Ignore scrolls inside the menu itself
@@ -268,13 +328,11 @@
 			updateMenuPosition()
 		}
 
-		document.addEventListener('pointerdown', onPointerDown, true)
 		window.addEventListener('resize', onReposition)
 		// capture scroll from any ancestor
 		window.addEventListener('scroll', onScroll, true)
 
 		return () => {
-			document.removeEventListener('pointerdown', onPointerDown, true)
 			window.removeEventListener('resize', onReposition)
 			window.removeEventListener('scroll', onScroll, true)
 		}
@@ -311,6 +369,7 @@
 						? 'border-line-strong bg-field text-fg-muted'
 						: 'border-line-strong bg-field text-fg'),
 		)}
+		style:anchor-name={anchorable ? triggerName : undefined}
 		{disabled}
 		aria-label={ariaLabel}
 		aria-haspopup="listbox"
@@ -349,18 +408,19 @@
 	{#if open}
 		<ul
 			bind:this={listEl}
+			{@attach showList}
 			id={listId}
+			popover="auto"
 			class={cn(
-				'z-50 m-0 overflow-auto rounded-[11px] border border-line bg-raised p-[5px] shadow-md',
+				'overflow-auto rounded-[11px] border border-line bg-raised p-[5px] text-fg shadow-md',
 				'focus:outline-none',
 			)}
-			style={menuStyle}
+			style={anchorable ? anchoredStyle : menuStyle}
+			ontoggle={onListToggle}
 			transition:popover={{ origin: openUp ? 'bottom center' : 'top center' }}
 			role="listbox"
 			tabindex="-1"
-			aria-activedescendant={highlighted >= 0 && id
-				? `${id}-opt-${highlighted}`
-				: undefined}
+			aria-activedescendant={highlighted >= 0 ? `${base}-opt-${highlighted}` : undefined}
 			onkeydown={onListKeydown}
 		>
 			{#if menuLabel}
@@ -372,7 +432,7 @@
 				{@const isSelected = String(opt.value) === String(value)}
 				{@const isActive = i === highlighted}
 				<li
-					id={id ? `${id}-opt-${i}` : undefined}
+					id="{base}-opt-{i}"
 					class="list-none"
 					role="option"
 					aria-selected={isSelected}

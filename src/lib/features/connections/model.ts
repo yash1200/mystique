@@ -265,13 +265,11 @@ export function saveInputFromDraft(
 
 /** A URL with its password replaced by dots. */
 export function redactUrl(uri: string): string {
-	try {
-		const parsed = new URL(uri)
-		if (parsed.password) parsed.password = '••••'
-		return parsed.toString()
-	} catch {
-		return uri.replace(/:([^:@/]+)@/, ':••••@')
-	}
+	// `?.`: older WebKitGTK lacks URL.parse; the pattern below still redacts.
+	const parsed = URL.parse?.(uri)
+	if (!parsed) return uri.replace(/:([^:@/]+)@/, ':••••@')
+	if (parsed.password) parsed.password = '••••'
+	return parsed.toString()
 }
 
 /**

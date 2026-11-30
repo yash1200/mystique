@@ -88,8 +88,8 @@ describe('live run reducer', () => {
 
 	it('formats token counts', () => {
 		expect(formatTokens(950)).toBe('950')
-		expect(formatTokens(1200)).toBe('1.2k')
-		expect(formatTokens(34_400)).toBe('34k')
+		expect(formatTokens(1200)).toBe('1.2K')
+		expect(formatTokens(34_400)).toBe('34K')
 	})
 })
 

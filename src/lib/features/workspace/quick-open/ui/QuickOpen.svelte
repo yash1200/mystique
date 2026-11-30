@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { EmptyHint, Icon, pushDialog } from '#core/ui'
-	import { focusTrap } from '#core/ui/focus-trap.js'
-	import { cn, modalPanel, overlayFade } from '#core/util'
+	import { cn, modalPanel } from '#core/util'
 	import { adapterFor, engineLabel, resolveCapabilities } from '#engines'
 	import { colorHex, ConnectionTile, connectionProfiles } from '#features/connections'
 	import { isMacPlatform, keyCap } from '#features/shortcuts'
@@ -29,6 +28,9 @@
 	let active = $state(0)
 	let listEl = $state<HTMLDivElement | null>(null)
 	let inputEl = $state<HTMLInputElement | null>(null)
+	let dialogEl = $state<HTMLDialogElement | null>(null)
+	/** The result count for screen readers, once typing settles. */
+	let announced = $state('')
 
 	$effect(() => {
 		if (!quickOpen.open) return
@@ -151,6 +153,14 @@
 		ranked.length === 0 ? 0 : Math.min(active, ranked.length - 1),
 	)
 
+	$effect(() => {
+		if (!quickOpen.open) return
+		const n = ranked.length
+		const text = `${n} ${n === 1 ? 'result' : 'results'}`
+		const timer = setTimeout(() => (announced = text), 500)
+		return () => clearTimeout(timer)
+	})
+
 	function onQueryInput() {
 		const token = generation.next()
 		queueMicrotask(() => {
@@ -170,19 +180,53 @@
 	})
 
 	function close(restore: boolean) {
+		announced = ''
 		quickOpen.hide(restore)
 	}
 
-	function onBackdrop() {
+	/** Open as a modal: top layer, inert page, focus kept inside. */
+	function modal(dialog: HTMLDialogElement) {
+		if (!dialog.open) dialog.showModal()
+		return () => {
+			if (dialog.open) dialog.close()
+		}
+	}
+
+	function onCancel(event: Event) {
+		// Esc or a backdrop click: close through the store so the exit animates.
+		event.preventDefault()
 		close(true)
+	}
+
+	function onClosed() {
+		// Engines may close without a cancelable `cancel` (a repeated Esc).
+		if (quickOpen.open) close(true)
+	}
+
+	// Safari has no `closedby`: dismiss on a press and release on the backdrop.
+	const needsLightDismiss =
+		typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)
+	let pressedOutside = false
+
+	function onBackdrop(event: PointerEvent): boolean {
+		const dialog = event.currentTarget as HTMLDialogElement
+		if (event.target !== dialog) return false
+		const r = dialog.getBoundingClientRect()
+		return (
+			event.clientX < r.left ||
+			event.clientX > r.right ||
+			event.clientY < r.top ||
+			event.clientY > r.bottom
+		)
 	}
 
 	function onKeydown(event: KeyboardEvent) {
 		if (!quickOpen.open) return
+		// The IME owns Enter and the arrows while it composes.
+		if (event.isComposing || event.keyCode === 229) return
 		if (event.key === 'Escape') {
-			event.preventDefault()
+			// Keep app shortcuts out of it; the dialog's `cancel` closes it.
 			event.stopImmediatePropagation()
-			close(true)
 			return
 		}
 		if (event.key === 'ArrowDown') {
@@ -215,6 +259,8 @@
 	}
 
 	async function choose(item: QuickOpenItem) {
+		// Close now: a modal hands focus back as it closes, and the item may move it next.
+		dialogEl?.close()
 		close(false)
 		await runQuickOpenItem(item)
 	}
@@ -275,139 +321,167 @@
 <svelte:window onkeydowncapture={onKeydown} />
 
 {#if quickOpen.open}
-	<div
-		class="fixed inset-0 z-60 flex items-start justify-center px-4 pt-[12vh]"
-		role="presentation"
+	<dialog
+		bind:this={dialogEl}
+		{@attach modal}
+		class="qo-dialog mx-auto mt-[12vh] mb-auto max-h-[min(34rem,72vh)] w-[calc(100%-2rem)] max-w-[38rem] overflow-hidden rounded-xl border border-line bg-raised p-0 text-fg shadow-lg open:flex open:flex-col"
+		aria-label="Quick open"
+		closedby="any"
+		transition:modalPanel|global
+		oncancel={onCancel}
+		onclose={onClosed}
+		onpointerdown={(e) => (pressedOutside = needsLightDismiss && onBackdrop(e))}
+		onpointerup={(e) => {
+			if (pressedOutside && onBackdrop(e)) close(true)
+			pressedOutside = false
+		}}
+		onoutrostart={(e) => e.currentTarget.setAttribute('data-closing', '')}
+		onoutroend={(e) => e.currentTarget.close()}
 	>
-		<button
-			type="button"
-			class="absolute inset-0 border-none bg-scrim"
-			aria-label="Dismiss quick open"
-			transition:overlayFade|global
-			onclick={onBackdrop}
-		></button>
-		<div
-			class="relative z-10 flex max-h-[min(34rem,72vh)] w-full max-w-[38rem] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-lg"
-			role="dialog"
-			aria-modal="true"
-			aria-label="Quick open"
-			transition:modalPanel|global
-			use:focusTrap={() => quickOpen.open}
-		>
-			<div class="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4">
-				<span class="flex text-fg-muted [&_svg]:size-4" aria-hidden="true"><Icon name="search" /></span>
-				<input
-					bind:this={inputEl}
-					bind:value={quickOpen.query}
-					class="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-body-lg text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
-					role="combobox"
-					aria-autocomplete="list"
-					aria-expanded="true"
-					aria-controls="quick-open-list"
-					aria-activedescendant={ranked[cursor] ? `quick-open-opt-${cursor}` : undefined}
-					placeholder="Search connections, tables, queries and commands…"
-					autocomplete="off"
-					spellcheck="false"
-					oninput={onQueryInput}
-				/>
-				<kbd aria-hidden="true">esc</kbd>
-			</div>
+		<div class="flex h-13 shrink-0 items-center gap-3 border-b border-line px-4">
+			<span class="flex text-fg-muted [&_svg]:size-4" aria-hidden="true"><Icon name="search" /></span>
+			<input
+				bind:this={inputEl}
+				bind:value={quickOpen.query}
+				class="h-full min-w-0 flex-1 border-none bg-transparent p-0 text-body-lg text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
+				role="combobox"
+				aria-autocomplete="list"
+				aria-expanded="true"
+				aria-controls="quick-open-list"
+				aria-activedescendant={ranked[cursor] ? `quick-open-opt-${cursor}` : undefined}
+				placeholder="Search connections, tables, queries and commands…"
+				autocomplete="off"
+				spellcheck="false"
+				oninput={onQueryInput}
+			/>
+			<kbd aria-hidden="true">esc</kbd>
+		</div>
 
-			<div
-				bind:this={listEl}
-				id="quick-open-list"
-				class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
-				role="listbox"
-				aria-label="Quick open results"
-			>
-				{#if ranked.length === 0}
-					<EmptyHint
-						icon="search"
-						title="No matches"
-						description={quickOpen.query.trim()
-							? `Nothing matches "${quickOpen.query.trim()}".`
-							: 'Open a connection to search its tables.'}
-					/>
-				{:else}
-					{#each groups as group, g (group.id)}
-						<div role="group" aria-labelledby="quick-open-group-{g}">
-							<div id="quick-open-group-{g}" class="label-caps flex items-center gap-2 px-2.5 pt-3 pb-1.5">
-								{#if group.colorId}
+		<div
+			bind:this={listEl}
+			id="quick-open-list"
+			class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+			role="listbox"
+			aria-label="Quick open results"
+		>
+			{#if ranked.length === 0}
+				<EmptyHint
+					icon="search"
+					title="No matches"
+					description={quickOpen.query.trim()
+						? `Nothing matches "${quickOpen.query.trim()}".`
+						: 'Open a connection to search its tables.'}
+				/>
+			{:else}
+				{#each groups as group, g (group.id)}
+					<div role="group" aria-labelledby="quick-open-group-{g}">
+						<div id="quick-open-group-{g}" class="label-caps flex items-center gap-2 px-2.5 pt-3 pb-1.5">
+							{#if group.colorId}
+								<span
+									class="size-2 shrink-0 rounded-full"
+									style:background={colorHex(group.colorId)}
+									aria-hidden="true"
+								></span>
+							{/if}
+							<span class="truncate">{group.label}</span>
+						</div>
+						{#each group.items as item, i (item.id)}
+							{@const index = (startOf[g] ?? 0) + i}
+							{@const on = index === cursor}
+							<button
+								type="button"
+								id="quick-open-opt-{index}"
+								data-index={index}
+								role="option"
+								tabindex="-1"
+								aria-selected={on}
+								class={cn(
+									'flex h-10 w-full items-center gap-3 rounded-[9px] border-none px-2.5 text-left text-fg transition-colors duration-100',
+									on ? 'bg-hover' : 'bg-transparent',
+								)}
+								onpointermove={() => (active = index)}
+								onclick={() => void choose(item)}
+							>
+								{#if item.kind === 'connection' && item.engine && item.colorId}
+									<ConnectionTile engine={item.engine} color={colorHex(item.colorId)} />
+								{:else}
 									<span
-										class="size-2 shrink-0 rounded-full"
-										style:background={colorHex(group.colorId)}
+										class={cn(
+											'grid size-7 shrink-0 place-items-center rounded-md bg-hover shadow-[inset_0_0_0_1px_var(--line)] [&_svg]:size-3.5',
+											on ? 'text-accent-text' : 'text-fg-secondary',
+										)}
 										aria-hidden="true"
-									></span>
-								{/if}
-								<span class="truncate">{group.label}</span>
-							</div>
-							{#each group.items as item, i (item.id)}
-								{@const index = (startOf[g] ?? 0) + i}
-								{@const on = index === cursor}
-								<button
-									type="button"
-									id="quick-open-opt-{index}"
-									data-index={index}
-									role="option"
-									tabindex="-1"
-									aria-selected={on}
-									class={cn(
-										'flex h-10 w-full items-center gap-3 rounded-[9px] border-none px-2.5 text-left text-fg transition-colors duration-100',
-										on ? 'bg-hover' : 'bg-transparent',
-									)}
-									onpointermove={() => (active = index)}
-									onclick={() => void choose(item)}
-								>
-									{#if item.kind === 'connection' && item.engine && item.colorId}
-										<ConnectionTile engine={item.engine} color={colorHex(item.colorId)} />
-									{:else}
-										<span
-											class={cn(
-												'grid size-7 shrink-0 place-items-center rounded-md bg-hover shadow-[inset_0_0_0_1px_var(--line)] [&_svg]:size-3.5',
-												on ? 'text-accent-text' : 'text-fg-secondary',
-											)}
-											aria-hidden="true"
-										>
-											{#if item.kind === 'catalog'}
-												<CatalogIcon name={catalogIcon(item.objectKind)} active={on} />
-											{:else}
-												<Icon name={itemIcon(item)} />
-											{/if}
-										</span>
-									{/if}
-									<span class="flex min-w-0 flex-1 items-baseline gap-2">
-										<span class={cn('min-w-0 truncate text-body', item.kind === 'catalog' && 'font-mono')}>
-											{item.title}
-										</span>
-										{#if item.detail && !item.keys}
-											<span class="min-w-0 flex-1 truncate text-label text-fg-muted">{item.detail}</span>
+									>
+										{#if item.kind === 'catalog'}
+											<CatalogIcon name={catalogIcon(item.objectKind)} active={on} />
+										{:else}
+											<Icon name={itemIcon(item)} />
 										{/if}
 									</span>
-									{#if item.keys}
-										<span class="flex shrink-0 gap-1" aria-label={item.keys}>
-											{#each caps(item.keys) as cap, c (c)}<kbd>{cap}</kbd>{/each}
-										</span>
-									{:else if on}
-										<kbd class="shrink-0" aria-hidden="true">↵</kbd>
-									{:else}
-										<span class="shrink-0 text-caption text-fg-muted">{quickOpenKindLabel(item)}</span>
+								{/if}
+								<span class="flex min-w-0 flex-1 items-baseline gap-2">
+									<span class={cn('min-w-0 truncate text-body', item.kind === 'catalog' && 'font-mono')}>
+										{item.title}
+									</span>
+									{#if item.detail && !item.keys}
+										<span class="min-w-0 flex-1 truncate text-label text-fg-muted">{item.detail}</span>
 									{/if}
-								</button>
-							{/each}
-						</div>
-					{/each}
-				{/if}
-			</div>
-
-			<footer class="flex h-9 shrink-0 items-center gap-4 border-t border-line bg-surface px-4 text-caption text-fg-muted">
-				<span class="flex items-center gap-1.5"><kbd>↑</kbd><kbd>↓</kbd> move</span>
-				<span class="flex items-center gap-1.5"><kbd>↵</kbd> open</span>
-				<span class="flex items-center gap-1.5"><kbd>esc</kbd> close</span>
-				<span class="ml-auto tabular-nums">
-					{ranked.length}
-					{ranked.length === 1 ? 'result' : 'results'}
-				</span>
-			</footer>
+								</span>
+								{#if item.keys}
+									<span class="flex shrink-0 gap-1" aria-label={item.keys}>
+										{#each caps(item.keys) as cap, c (c)}<kbd>{cap}</kbd>{/each}
+									</span>
+								{:else if on}
+									<kbd class="shrink-0" aria-hidden="true">↵</kbd>
+								{:else}
+									<span class="shrink-0 text-caption text-fg-muted">{quickOpenKindLabel(item)}</span>
+								{/if}
+							</button>
+						{/each}
+					</div>
+				{/each}
+			{/if}
 		</div>
-	</div>
+
+		<footer class="flex h-9 shrink-0 items-center gap-4 border-t border-line bg-surface px-4 text-caption text-fg-muted">
+			<span class="flex items-center gap-1.5"><kbd>↑</kbd><kbd>↓</kbd> move</span>
+			<span class="flex items-center gap-1.5"><kbd>↵</kbd> open</span>
+			<span class="flex items-center gap-1.5"><kbd>esc</kbd> close</span>
+			<span class="ml-auto tabular-nums">
+				{ranked.length}
+				{ranked.length === 1 ? 'result' : 'results'}
+			</span>
+		</footer>
+		<p class="sr-only" role="status">{announced}</p>
+	</dialog>
 {/if}
+
+<style>
+	.qo-dialog:modal {
+		overscroll-behavior: contain;
+	}
+
+	.qo-dialog::backdrop {
+		overflow: hidden;
+		overscroll-behavior: contain;
+		background: var(--scrim);
+		transition: opacity 250ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+
+	@starting-style {
+		.qo-dialog::backdrop {
+			opacity: 0;
+		}
+	}
+
+	/* Set on outro start: the scrim fades with the panel (::backdrop takes no Svelte transition). */
+	.qo-dialog:global([data-closing])::backdrop {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.qo-dialog::backdrop {
+			transition-duration: 140ms;
+		}
+	}
+</style>

@@ -493,12 +493,7 @@ export function createErGeometry(sizes: ErGeomSizes) {
 			})
 		}
 
-		const byChannel = new Map<string, SpineDraft[]>()
-		for (const d of drafts) {
-			const arr = byChannel.get(d.channel) ?? []
-			arr.push(d)
-			byChannel.set(d.channel, arr)
-		}
+		const byChannel = Map.groupBy(drafts, (d) => d.channel)
 
 		const yPad = Math.max(10, rowH * 0.4)
 		const sep = 14

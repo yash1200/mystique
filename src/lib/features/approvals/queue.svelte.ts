@@ -16,10 +16,14 @@ class ApprovalQueue {
 	answering = $state<Record<string, boolean>>({})
 	error = $state<string | null>(null)
 	now = $state(Date.now())
+	/** Bumped when a request the dock has not shown arrives, for its announcement. */
+	arrivals = $state(0)
 
 	async refresh() {
 		try {
-			this.pending = await listToolApprovals()
+			const next = await listToolApprovals()
+			if (next.some((req) => !this.pending.some((p) => p.id === req.id))) this.arrivals += 1
+			this.pending = next
 			this.error = null
 		} catch (e) {
 			this.error = errorMessage(e)

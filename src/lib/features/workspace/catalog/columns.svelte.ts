@@ -47,7 +47,7 @@ class CatalogColumnsCache {
 			.then((rows) => {
 				const next = rows ?? []
 				if (this.#generation.get(k) === generation) {
-					this.byKey = { ...this.byKey, [k]: next }
+					this.byKey[k] = next
 				}
 				return next
 			})
@@ -60,11 +60,9 @@ class CatalogColumnsCache {
 
 	invalidate = (sessionId?: string) => {
 		const prefix = sessionId ? `${sessionId}::` : ''
-		const next = { ...this.byKey }
-		for (const k of Object.keys(next)) {
-			if (k.startsWith(prefix)) delete next[k]
+		for (const k of Object.keys(this.byKey)) {
+			if (k.startsWith(prefix)) delete this.byKey[k]
 		}
-		this.byKey = next
 		for (const k of [...this.#inflight.keys()]) {
 			if (k.startsWith(prefix)) this.#inflight.delete(k)
 		}

@@ -14,6 +14,7 @@
 	interface Props extends HTMLButtonAttributes {
 		label: string
 		variant?: Variant
+		/** Pressed look. Becomes `aria-pressed` unless the button is a menu trigger (`aria-expanded`). */
 		active?: boolean
 		size?: ControlSize
 		children?: Snippet
@@ -22,7 +23,7 @@
 	let {
 		label,
 		variant = 'default',
-		active = false,
+		active,
 		size = 'md',
 		type = 'button',
 		class: className = '',
@@ -61,7 +62,7 @@
 	)}
 	title={label}
 	aria-label={label}
-	aria-pressed={active}
+	aria-pressed={rest['aria-expanded'] == null ? active : undefined}
 	{...rest}
 >
 	{@render children?.()}

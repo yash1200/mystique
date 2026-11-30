@@ -13,10 +13,8 @@
 	const mac = isMacPlatform()
 
 	const menus = $derived(appMenu(menuState.current))
-	let open = $state<{ index: number; x: number; y: number } | null>(null)
+	let open = $state.raw<{ index: number; anchor: HTMLElement } | null>(null)
 	let maximized = $state(false)
-	/** The menu an outside press just closed, so that press on its own button does not reopen it. */
-	let justClosed = -1
 
 	const local: Record<(typeof LOCAL_IDS)[number], () => unknown> = {
 		edit_undo: () => document.execCommand('undo'),
@@ -52,17 +50,6 @@
 			...item,
 			shortcut: shortcut(item.id),
 		}))
-	}
-
-	function show(index: number, button: HTMLElement) {
-		const box = button.getBoundingClientRect()
-		open = { index, x: box.left, y: box.bottom + 2 }
-	}
-
-	function close() {
-		justClosed = open?.index ?? -1
-		open = null
-		setTimeout(() => (justClosed = -1))
 	}
 
 	function pick(id: string) {
@@ -113,6 +100,7 @@
 			aria-label="Application menu"
 		>
 			{#each menus as menu, i (menu.label)}
+				<!-- No focus on press: Edit › Copy and friends act on the field that has it. -->
 				<button
 					type="button"
 					aria-haspopup="menu"
@@ -122,13 +110,11 @@
 						open?.index === i && 'bg-hover text-fg',
 					)}
 					onmousedown={(e) => e.preventDefault()}
-					onpointerdown={(e) => {
-						if (e.button !== 0 || justClosed === i) return
-						if (open?.index === i) open = null
-						else show(i, e.currentTarget)
+					onclick={(e) => {
+						open = open?.index === i ? null : { index: i, anchor: e.currentTarget }
 					}}
 					onpointerenter={(e) => {
-						if (open && open.index !== i) show(i, e.currentTarget)
+						if (open && open.index !== i) open = { index: i, anchor: e.currentTarget }
 					}}
 				>
 					{menu.label}
@@ -173,18 +159,19 @@
 		</div>
 	{/if}
 
-	{#if open}
-		{#key open.index}
-			<ContextMenu
-				x={open.x}
-				y={open.y}
-				items={items(open.index)}
-				ariaLabel={menus[open.index]?.label}
-				onpick={pick}
-				onclose={close}
-			/>
-		{/key}
-	{/if}
+	<!-- Keyed, so a menu switched away from keeps its own `menu` while it fades
+	     out: its late close (the next menu's popover hides it) must not close that one. -->
+	{#each open ? [open] : [] as menu (menu.index)}
+		<ContextMenu
+			anchor={menu.anchor}
+			items={items(menu.index)}
+			ariaLabel={menus[menu.index]?.label}
+			onpick={pick}
+			onclose={() => {
+				if (open === menu) open = null
+			}}
+		/>
+	{/each}
 </header>
 
 <style>

@@ -7,6 +7,7 @@
 import type { TableMeta } from '#core/contracts'
 import { fetchEngineLargeValue } from '#core/ipc'
 import type { ContextMenuItem } from '#core/ui'
+import { isMacPlatform } from '#core/util'
 import { showStatus, showToast } from '#features/toast'
 import { copyCells, type GridSelection } from '#features/workspace/data-grid'
 import { cloneRowValues, type FetchChunk } from './clone-row'
@@ -247,11 +248,16 @@ export class TableRowActions {
 	async #pasteFromClipboard() {
 		if (!this.#ctx.writable()) return
 		this.#commitEdit()
+		// readText makes WebKit show its Paste bubble each time; the `paste` event (⌘V) is the main route.
+		let text: string
 		try {
-			this.paste(await navigator.clipboard.readText())
-		} catch {
-			showToast('danger', 'Could not read clipboard')
+			text = await navigator.clipboard.readText()
+		} catch (e) {
+			const reason = e instanceof Error && e.message ? ` (${e.message})` : ''
+			showToast('danger', `Could not read the clipboard${reason}. Press ${isMacPlatform() ? '⌘V' : 'Ctrl+V'} to paste instead.`)
+			return
 		}
+		this.paste(text)
 	}
 
 	rowMenu(primary: number): ContextMenuItem[] {

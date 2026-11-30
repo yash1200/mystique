@@ -387,6 +387,7 @@
 	function buildExtensions(lang: string, ph: string): Extension[] {
 		return [
 			coreSetup(),
+			EditorView.contentAttributes.of({ 'aria-label': 'Query editor' }),
 			editorCompartments.rich.of(largeDoc ? [] : richSetup()),
 			editorCompartments.runGutter.of(gutterFor(largeDoc)),
 			mystiqueSearch(),
@@ -629,14 +630,10 @@
 	class="flex min-h-0 min-w-0 flex-1 flex-col"
 	data-query-editor={connectionId}
 >
-	<label class="sr-only" for="query-cm-{connectionId}">Query editor</label>
+	<!-- CodeMirror's contenteditable is the textbox; it carries the label. -->
 	<div
-		id="query-cm-{connectionId}"
 		bind:this={hostEl}
 		class="query-cm-host min-h-0 min-w-0 flex-1 overflow-hidden bg-surface"
-		role="textbox"
-		aria-multiline="true"
-		aria-label="Query editor"
 	></div>
 
 </div>

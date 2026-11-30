@@ -22,32 +22,41 @@
 		onchange,
 	}: Props = $props()
 
+	const name = $props.id()
+
 	function select(id: string) {
 		value = id
 		onchange?.(id)
 	}
 </script>
 
-<div class="flex flex-wrap gap-2.5 px-0.5 py-1" role="group" aria-label={label}>
+<div class="flex flex-wrap gap-2.5 px-0.5 py-1" role="radiogroup" aria-label={label}>
 	{#each colors as c (c.id)}
 		{@const on = value === c.id}
-		<button
-			type="button"
+		<label
 			class={cn(
-				'grid size-swatch place-items-center rounded-full border-none p-0 text-white',
+				'relative grid size-swatch cursor-pointer place-items-center rounded-full text-white',
 				'transition-[transform,box-shadow] duration-(--duration-spring) ease-spring motion-safe:hover:scale-[1.14]',
-				on && 'shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--swatch)]',
+				'has-checked:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--swatch)]',
+				'has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring',
 			)}
 			style:--swatch={c.hex}
 			style:background={c.hex}
 			title={c.name}
-			aria-label={c.name}
-			aria-pressed={on}
-			onclick={() => select(c.id)}
 		>
+			<!-- Visually hidden, still focusable: arrow keys move the choice. -->
+			<input
+				type="radio"
+				class="sr-only"
+				{name}
+				value={c.id}
+				checked={on}
+				aria-label={c.name}
+				onchange={() => select(c.id)}
+			/>
 			{#if on}
-				<span class="flex animate-rise [&_svg]:size-3.5"><Icon name="check" /></span>
+				<span class="flex animate-rise [&_svg]:size-3.5" aria-hidden="true"><Icon name="check" /></span>
 			{/if}
-		</button>
+		</label>
 	{/each}
 </div>

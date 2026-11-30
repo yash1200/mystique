@@ -22,7 +22,8 @@
 
 	const remaining = $derived(timedUnlocks.remainingMs(engineSessionId))
 
-	let menu = $state<{ x: number; y: number } | null>(null)
+	let menuOpen = $state(false)
+	let trigger = $state<HTMLButtonElement | null>(null)
 
 	const items = $derived<ContextMenuItem[]>(
 		remaining != null
@@ -34,13 +35,8 @@
 				})),
 	)
 
-	function openMenu(e: MouseEvent) {
-		const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
-		menu = { x: box.left, y: box.bottom + 4 }
-	}
-
 	function pick(id: string) {
-		menu = null
+		menuOpen = false
 		const sid = engineSessionId
 		if (!sid) return
 		if (id === 'end') void timedUnlocks.end(sid)
@@ -65,8 +61,10 @@
 					? 'Writes are allowed on this read-only connection until the timer ends. Click to end now.'
 					: 'Read-only connection. Click to allow writes for a few minutes.'}
 				aria-haspopup="menu"
+				aria-expanded={menuOpen}
 				disabled={!engineSessionId}
-				onclick={openMenu}
+				bind:this={trigger}
+				onclick={() => (menuOpen = !menuOpen)}
 			>
 				<Icon name={remaining != null ? 'lock-open' : 'lock'} class="size-3.5" />
 				{#if remaining != null}
@@ -80,14 +78,13 @@
 	</div>
 {/if}
 
-{#if menu}
+{#if menuOpen && trigger}
 	<ContextMenu
-		x={menu.x}
-		y={menu.y}
+		anchor={trigger}
 		{items}
 		placement="cursor"
 		ariaLabel="Read-only connection"
 		onpick={pick}
-		onclose={() => (menu = null)}
+		onclose={() => (menuOpen = false)}
 	/>
 {/if}

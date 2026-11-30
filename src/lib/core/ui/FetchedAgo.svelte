@@ -29,5 +29,5 @@
 	title={new Date(at).toLocaleString()}
 >
 	{prefix}
-	{age === 'Just now' ? 'just now' : age}
+	{age}
 </span>

@@ -48,7 +48,10 @@
 		}
 	})
 
-	function submit() {
+	const formId = $props.id()
+
+	function submit(e: SubmitEvent) {
+		e.preventDefault()
 		const name = value.trim()
 		if (!name || busy) return
 		onconfirm(name, showGroup ? groupValue : undefined)
@@ -61,11 +64,8 @@
 	{title}
 	{description}
 	dismissible={!busy}
-	onkeydown={(e) => {
-		if (e.key === 'Enter' && !busy) submit()
-	}}
 >
-	<div class="mt-3">
+	<form id={formId} class="m-0 mt-3" onsubmit={submit}>
 		{#if showGroup && groupOptions.length > 0}
 			<label
 				class="mb-1 block text-caption font-medium text-fg-secondary"
@@ -111,17 +111,18 @@
 				{error}
 			</p>
 		{/if}
-	</div>
+	</form>
 
 	{#snippet footer()}
 		<Button variant="ghost" size="sm" disabled={busy} onclick={oncancel}>
 			Cancel
 		</Button>
 		<Button
+			type="submit"
+			form={formId}
 			variant="primary"
 			size="sm"
 			disabled={busy || !value.trim()}
-			onclick={submit}
 		>
 			{confirmLabel}
 		</Button>

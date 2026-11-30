@@ -29,7 +29,7 @@
 			and probes with SELECT only.
 		</p>
 	</div>
-	<ul class="m-0 flex w-full list-none flex-col gap-1.5 p-0 text-left">
+	<ul role="list" class="m-0 flex w-full list-none flex-col gap-1.5 p-0 text-left">
 		{#each STARTERS as starter (starter.text)}
 			<li>
 				<button

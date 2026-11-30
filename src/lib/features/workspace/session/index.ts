@@ -26,7 +26,6 @@ export {
 	isWriteCancelled,
 	resolveWriteGuard,
 	runWithWriteGuard,
-	subscribeWriteGuard,
-} from './write-guard'
+} from './write-guard.svelte'
 export type * from './types'
 export { resolveTablePreview } from './types'

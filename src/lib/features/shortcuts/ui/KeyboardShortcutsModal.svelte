@@ -199,7 +199,7 @@
 						<Icon name="close" />
 					</IconButton>
 				</div>
-				<div class="relative">
+				<search class="relative block">
 					<label class="sr-only" for={FILTER_ID}>Filter shortcuts</label>
 					<span class="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 text-fg-muted [&_svg]:size-4">
 						<Icon name="search" />
@@ -228,7 +228,7 @@
 							<Icon name="close" class="size-3" />
 						</button>
 					{/if}
-				</div>
+				</search>
 			</header>
 
 			<div class="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-6 pt-5 pb-7">
@@ -268,10 +268,14 @@
 							</span>
 							<span class="flex min-w-0 flex-1 flex-col gap-0.5">
 								<span class="font-medium">Pet Mystique</span>
-								<span class="text-label text-fg-muted" aria-live="polite">{appShortcutsUi.petLine}</span>
+								<span class="text-label text-fg-muted">{appShortcutsUi.petLine}</span>
 							</span>
 							<span class="flex shrink-0 items-center gap-1">{@render keys(petKeys)}</span>
 						</button>
+						<!-- Outside the button: a live region inside one is not reliably announced. -->
+						<p class="sr-only" role="status">
+							{appShortcutsUi.pets > 0 ? appShortcutsUi.petLine : ''}
+						</p>
 					</div>
 				{:else if q && matches === 0}
 					<div class="flex animate-rise flex-col items-center gap-1.5 px-4 py-10 text-center">

@@ -180,10 +180,17 @@ export function startSessionHealthWatch(): () => void {
 		const id = workspaceSession.activeConnectionId
 		if (id) void probeSessionHealth(id)
 	}
-	const timer = setInterval(tick, HEALTH_INTERVAL_MS)
-	const onVis = () => {
-		if (document.visibilityState === 'visible') tick()
+	// No polling while the window is hidden; probe once on return and restart.
+	let timer: ReturnType<typeof setInterval> | undefined
+	const start = () => {
+		clearInterval(timer)
+		timer = document.hidden ? undefined : setInterval(tick, HEALTH_INTERVAL_MS)
 	}
+	const onVis = () => {
+		if (!document.hidden) tick()
+		start()
+	}
+	start()
 	document.addEventListener('visibilitychange', onVis)
 	window.addEventListener('focus', tick)
 	return () => {

@@ -1,43 +1,78 @@
 /** Display helpers for the engine-agnostic metrics contract. */
 import type { MetricValue } from '#core/contracts'
 
-function formatBytes(n: number): string {
+/** Two decimals under 10, one under 100, none above, as before. */
+function fractionDigits(n: number): number {
 	const abs = Math.abs(n)
-	if (abs < 1024) return `${Math.round(n)} B`
-	if (abs < 1024 ** 2) return `${trimNum(n / 1024)} KB`
-	if (abs < 1024 ** 3) return `${trimNum(n / 1024 ** 2)} MB`
-	if (abs < 1024 ** 4) return `${trimNum(n / 1024 ** 3)} GB`
-	return `${trimNum(n / 1024 ** 4)} TB`
+	return abs >= 100 ? 0 : abs >= 10 ? 1 : 2
+}
+
+function formatUnit(n: number, unit: string, unitDisplay: 'short' | 'narrow' = 'short'): string {
+	return new Intl.NumberFormat(undefined, {
+		style: 'unit',
+		unit,
+		unitDisplay,
+		maximumFractionDigits: fractionDigits(n),
+	}).format(n)
+}
+
+const BYTE_UNITS = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+
+function formatBytes(n: number): string {
+	if (Math.abs(n) < 1024) return formatUnit(Math.round(n), 'byte', 'narrow')
+	let i = 0
+	while (i < BYTE_UNITS.length - 1 && Math.abs(n) >= 1024 ** (i + 2)) i++
+	return formatUnit(n / 1024 ** (i + 1), BYTE_UNITS[i]!)
+}
+
+const durationFormat =
+	typeof Intl.DurationFormat === 'function'
+		? new Intl.DurationFormat(undefined, { style: 'narrow' })
+		: null
+
+type Duration = { days?: number; hours?: number; minutes?: number; seconds?: number }
+
+function formatParts(d: Duration): string {
+	if (durationFormat) return durationFormat.format(d)
+	// shortcut: English unit letters where Intl.DurationFormat is missing (older WebKitGTK)
+	return Object.entries(d)
+		.filter(([, v]) => v)
+		.map(([k, v]) => `${v}${k[0]}`)
+		.join(' ')
 }
 
 export function formatDurationMs(ms: number): string {
 	const n = Math.max(0, Math.round(ms))
-	if (n < 1000) return `${n} ms`
+	if (n < 1000) return formatUnit(n, 'millisecond')
 	const sec = n / 1000
-	if (sec < 60) return `${trimNum(sec)} s`
+	if (sec < 60) return formatUnit(sec, 'second', 'narrow')
 	const min = Math.floor(sec / 60)
-	const remSec = Math.round(sec % 60)
-	if (min < 60) return remSec ? `${min}m ${remSec}s` : `${min}m`
+	if (min < 60) return formatParts({ minutes: min, seconds: Math.round(sec % 60) })
 	const hr = Math.floor(min / 60)
-	const remMin = min % 60
-	if (hr < 48) return remMin ? `${hr}h ${remMin}m` : `${hr}h`
-	const days = Math.floor(hr / 24)
-	const remHr = hr % 24
-	return remHr ? `${days}d ${remHr}h` : `${days}d`
+	if (hr < 48) return formatParts({ hours: hr, minutes: min % 60 })
+	return formatParts({ days: Math.floor(hr / 24), hours: hr % 24 })
 }
 
 function formatCount(n: number): string {
 	if (!Number.isFinite(n)) return '—'
-	if (Math.abs(n) >= 1_000_000) return `${trimNum(n / 1_000_000)}M`
-	if (Math.abs(n) >= 10_000) return `${trimNum(n / 1_000)}k`
-	if (Number.isInteger(n)) return n.toLocaleString()
-	return trimNum(n)
+	if (Math.abs(n) >= 10_000) {
+		return new Intl.NumberFormat(undefined, {
+			notation: 'compact',
+			maximumSignificantDigits: 3,
+		}).format(n)
+	}
+	return new Intl.NumberFormat(undefined, { maximumFractionDigits: fractionDigits(n) }).format(n)
 }
 
+/** `n` is already in percent (45.2 means 45.2%). */
 function formatPercent(n: number): string {
 	if (!Number.isFinite(n)) return '—'
 	const digits = Math.abs(n) >= 10 ? 1 : 2
-	return `${n.toFixed(digits)}%`
+	return new Intl.NumberFormat(undefined, {
+		style: 'percent',
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+	}).format(n / 100)
 }
 
 export function formatMetric(m: MetricValue): string {
@@ -57,13 +92,4 @@ export function formatMetricHint(m: MetricValue): string | null {
 		return `of ${formatCount(m.max)}`
 	}
 	return null
-}
-
-function trimNum(n: number): string {
-	const abs = Math.abs(n)
-	const digits = abs >= 100 ? 0 : abs >= 10 ? 1 : 2
-	return n
-		.toFixed(digits)
-		.replace(/\.0+$/, '')
-		.replace(/(\.\d*[1-9])0+$/, '$1')
 }

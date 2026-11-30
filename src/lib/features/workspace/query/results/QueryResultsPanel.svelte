@@ -13,6 +13,7 @@
 	import { cn, copyTextToClipboard } from '#core/util'
 	import { isMacPlatform, keyCap } from '#features/shortcuts'
 	import { StatusNote } from '#features/toast'
+	import { formatRunDuration } from '../display'
 	import { statementChipLabel, statementChipTitle } from './batch-view'
 	import type { RunState } from '../run/run-types'
 	import QueryResultsGrid from '../ui/QueryResultsGrid.svelte'
@@ -83,7 +84,12 @@
 		loadLarge = null,
 	}: Props = $props()
 
-	let menu = $state<{ x: number; y: number } | null>(null)
+	/** The export button while its menu is open. */
+	let menu = $state<HTMLElement | null>(null)
+	const uid = $props.id()
+	const panelId = `${uid}-results`
+	const tabId = (i: number) => `${uid}-set-${i}`
+	const tabbed = $derived(runState.status === 'ok' && statements.length > 1)
 	let copiedError = $state(false)
 	let copiedErrorTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -133,26 +139,33 @@
 		return Number.isFinite(ms) ? ms : null
 	})
 
-	function formatDuration(ms: number): string {
-		if (ms < 1000) return `${ms} ms`
-		if (ms < 10_000) return `${(ms / 1000).toFixed(2)} s`
-		if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`
-		const totalSec = Math.round(ms / 1000)
-		const m = Math.floor(totalSec / 60)
-		const s = totalSec % 60
-		return `${m}m ${s}s`
-	}
-
-	function toggleMenu(e?: MouseEvent) {
+	function toggleMenu(e: MouseEvent) {
 		if (!canExport || exporting !== null || refreshing) return
 		if (menu) {
 			menu = null
 			return
 		}
-		const t = e?.currentTarget
-		if (!(t instanceof HTMLElement)) return
-		const rect = t.getBoundingClientRect()
-		menu = { x: rect.right, y: rect.top - 4 }
+		const t = e.currentTarget
+		if (t instanceof HTMLElement) menu = t
+	}
+
+	/** Arrow keys, Home and End move between result sets; selection follows focus. */
+	function onTabKey(e: KeyboardEvent) {
+		const last = statements.length - 1
+		const next =
+			e.key === 'ArrowRight'
+				? (activeIndex + 1) % (last + 1)
+				: e.key === 'ArrowLeft'
+					? (activeIndex - 1 + last + 1) % (last + 1)
+					: e.key === 'Home'
+						? 0
+						: e.key === 'End'
+							? last
+							: null
+		if (next === null) return
+		e.preventDefault()
+		onselectstatement?.(next)
+		document.getElementById(tabId(next))?.focus()
 	}
 
 	async function copyError(message: string) {
@@ -235,7 +248,12 @@
 		</div>
 	{/if}
 
-	<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+	<div
+		class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+		id={panelId}
+		role={tabbed ? 'tabpanel' : undefined}
+		aria-labelledby={tabbed ? tabId(activeIndex) : undefined}
+	>
 		{#if runState.status === 'idle'}
 			<div class="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
 				<p class="m-0 font-medium text-fg-secondary">Run a query to see results</p>
@@ -271,6 +289,7 @@
 					sources={resultSources}
 					rows={resultPageRows}
 					pageStart={resultPageStart}
+					total={resultTotal}
 					{identStyle}
 					{loadLarge}
 				/>
@@ -298,13 +317,22 @@
 		role="group"
 	>
 		<div class="flex min-w-0 items-center gap-2.5">
-			{#if runState.status === 'ok' && statements.length > 1}
-				<div class="flex min-w-0 shrink gap-0.5 overflow-x-auto scrollbar-none" role="tablist" aria-label="Result sets">
+			{#if tabbed}
+				<div
+					class="flex min-w-0 shrink gap-0.5 overflow-x-auto scrollbar-none"
+					role="tablist"
+					aria-label="Result sets"
+					tabindex="-1"
+					onkeydown={onTabKey}
+				>
 					{#each statements as stmt, i (i)}
 						<button
 							type="button"
 							role="tab"
+							id={tabId(i)}
+							tabindex={i === activeIndex ? 0 : -1}
 							aria-selected={i === activeIndex}
+							aria-controls={panelId}
 							title={statementChipTitle(submittedText, stmt.sqlRange)}
 							class={cn(
 								'h-7 shrink-0 rounded-[7px] border-none px-2 font-mono text-label tabular-nums transition-colors',
@@ -335,7 +363,7 @@
 				{/if}
 				{#if durationMs != null}
 					<span class="shrink-0" title={`Ran in ${durationMs.toLocaleString()} ms`}>
-						{formatDuration(durationMs)}
+						{formatRunDuration(durationMs)}
 					</span>
 				{/if}
 				{#if runState.status === 'ok' && runState.message}
@@ -380,8 +408,7 @@
 
 {#if menu}
 	<ContextMenu
-		x={menu.x}
-		y={menu.y}
+		anchor={menu}
 		items={exportItems}
 		placement="above-end"
 		ariaLabel="Download or copy results"

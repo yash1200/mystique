@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cn, formatRelativeTime } from '#core/util'
 	import { CatalogIcon } from '#features/workspace/catalog'
-	import { previewSql } from '../display'
+	import { formatRunDuration, previewSql } from '../display'
 	import { historyKindLabel } from './history-api'
 	import type { QueryHistoryEntry } from './history-types'
 
@@ -41,11 +41,11 @@
 		{/if}
 	</p>
 {:else}
-	<ul class="m-0 list-none p-0">
+	<ul role="list" class="m-0 list-none p-0">
 	{#each items as item (item.id)}
 		{@const active = selectedId === item.id}
 		{@const kindLabel = historyKindLabel(item.kind)}
-		<li>
+		<li class="history-row">
 			<button
 				type="button"
 				class={cn(
@@ -89,11 +89,11 @@
 						<span>{formatRelativeTime(item.ranAt)}</span>
 						{#if item.durationMs != null}
 							<span>·</span>
-							<span>{item.durationMs}ms</span>
+							<span>{formatRunDuration(item.durationMs)}</span>
 						{/if}
 						{#if item.affectedRows != null}
 							<span>·</span>
-							<span>{item.affectedRows} affected</span>
+							<span>{item.affectedRows.toLocaleString()} affected</span>
 						{/if}
 						{#if item.database}
 							<span>·</span>
@@ -122,3 +122,16 @@
 		{loadingMore ? 'Loading…' : 'Older runs'}
 	</button>
 {/if}
+
+<style>
+	/* Long histories: skip layout and paint for rows scrolled out of view. */
+	.history-row {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 56px;
+	}
+
+	/* Paint containment clips anything outside the row, so draw focus rings inside. */
+	.history-row :global(:focus-visible) {
+		outline-offset: -2px;
+	}
+</style>

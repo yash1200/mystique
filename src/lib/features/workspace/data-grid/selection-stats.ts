@@ -40,7 +40,12 @@ export function formatSelectionStats(stats: SelectionStats): string {
 	return `${count} · SUM ${sum} · AVG ${avg}`
 }
 
+const statFormat = new Intl.NumberFormat('en', {
+	maximumFractionDigits: 3,
+	useGrouping: false,
+	signDisplay: 'negative',
+})
+
 function formatStat(value: number): string {
-	if (Number.isInteger(value)) return String(value)
-	return String(Math.round(value * 1000) / 1000)
+	return statFormat.format(value)
 }

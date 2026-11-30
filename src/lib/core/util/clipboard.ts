@@ -1,23 +1,17 @@
 /** Copy plain text to the system clipboard. */
 import type { SaveResult } from './files'
 
-export async function copyTextToClipboard(text: string): Promise<SaveResult> {
+/**
+ * Pass a promise when the text is still loading (IPC): the write starts now,
+ * inside the user gesture, so WebKit does not reject it once activation lapses.
+ */
+export async function copyTextToClipboard(text: string | Promise<string>): Promise<SaveResult> {
 	try {
-		if (navigator.clipboard?.writeText) {
-			await navigator.clipboard.writeText(text)
-			return { ok: true, path: 'clipboard' }
-		}
-		// Fallback
-		const ta = document.createElement('textarea')
-		ta.value = text
-		ta.style.position = 'fixed'
-		ta.style.left = '-9999px'
-		document.body.appendChild(ta)
-		ta.select()
-		const ok = document.execCommand('copy')
-		ta.remove()
-		if (!ok) {
-			return { ok: false, cancelled: false, error: 'Clipboard copy failed.' }
+		if (typeof text !== 'string' && typeof ClipboardItem !== 'undefined') {
+			const blob = text.then((t) => new Blob([t], { type: 'text/plain' }))
+			await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
+		} else {
+			await navigator.clipboard.writeText(await text)
 		}
 		return { ok: true, path: 'clipboard' }
 	} catch (e) {

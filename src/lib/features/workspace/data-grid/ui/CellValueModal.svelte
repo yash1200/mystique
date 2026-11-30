@@ -176,13 +176,13 @@
 	onMount(() => {
 		queueMicrotask(focusEditor)
 		if (fetchChunk) void loadFull()
-		window.addEventListener('keydown', onKeydown, true)
 		return () => {
 			alive = false
-			window.removeEventListener('keydown', onKeydown, true)
 		}
 	})
 </script>
+
+<svelte:window onkeydowncapture={onKeydown} />
 
 <Modal
 	open
@@ -209,14 +209,13 @@
 			</div>
 			<div
 				class="flex shrink-0 rounded-md border border-line p-0.5"
-				role="tablist"
+				role="group"
 				aria-label="Value format"
 			>
 				{#if binary}
 					<button
 						type="button"
-						role="tab"
-						aria-selected={hexView}
+						aria-pressed={hexView}
 						class={cn(
 							'h-control-sm rounded-sm px-2.5 text-label font-medium transition-colors',
 							hexView
@@ -231,8 +230,7 @@
 				{#each CELL_VIEW_MODES as item (item.id)}
 					<button
 						type="button"
-						role="tab"
-						aria-selected={!hexView && mode === item.id}
+						aria-pressed={!hexView && mode === item.id}
 						class={cn(
 							'h-control-sm rounded-sm px-2.5 text-label font-medium transition-colors',
 							!hexView && mode === item.id

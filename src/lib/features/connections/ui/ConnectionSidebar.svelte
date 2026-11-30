@@ -43,10 +43,10 @@
 	const home = getHome()
 
 	let query = $state('')
-	let sortMenu = $state<{ x: number; y: number } | null>(null)
+	let sortMenu = $state<HTMLElement | null>(null)
 	let connMenu = $state<{ id: string; x: number; y: number } | null>(null)
 	let logoClicks = $state(0)
-	let zoom = $state(false)
+	let zoomies: Animation | undefined
 
 	const q = $derived(query.trim())
 	const groups = $derived(
@@ -105,12 +105,7 @@
 	}
 
 	function toggleSort(e: MouseEvent) {
-		if (sortMenu) {
-			sortMenu = null
-			return
-		}
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-		sortMenu = { x: rect.left, y: rect.bottom + 4 }
+		sortMenu = sortMenu ? null : (e.currentTarget as HTMLElement)
 	}
 
 	function pickSort(id: string) {
@@ -118,13 +113,22 @@
 		sortMenu = null
 	}
 
-	/** Every third click: zoomies. */
-	function petLogo() {
+	/** Every third click: zoomies (one spin; none with reduced motion). */
+	function petLogo(e: MouseEvent) {
 		logoClicks += 1
 		if (logoClicks % 3 !== 0) return
-		zoom = false
-		requestAnimationFrame(() => (zoom = true))
-		setTimeout(() => (zoom = false), 950)
+		const dog = (e.currentTarget as HTMLElement).querySelector('svg')
+		if (dog && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			zoomies?.cancel()
+			zoomies = dog.animate(
+				[
+					{ transform: 'rotate(0)' },
+					{ transform: 'rotate(-30deg) scale(1.2)', offset: 0.3 },
+					{ transform: 'rotate(360deg) scale(1)' },
+				],
+				{ duration: 900, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' },
+			)
+		}
 		showToast('success', 'Zoomies unlocked. Mystique is a very good dog.')
 	}
 
@@ -156,7 +160,7 @@
 				aria-label="Mystique"
 				onclick={petLogo}
 			>
-				<Mascot mood={guarding ? 'alert' : 'idle'} {zoom} playful />
+				<Mascot mood={guarding ? 'alert' : 'idle'} playful />
 			</button>
 			<span
 				class="min-w-0 flex-1 truncate text-body-lg font-semibold tracking-tight"
@@ -173,7 +177,7 @@
 			</IconButton>
 		</header>
 
-		<div class="relative mx-3 mt-1 mb-2.5 shrink-0">
+		<search class="relative mx-3 mt-1 mb-2.5 block shrink-0">
 			<label class="sr-only" for={FILTER_ID}>Filter connections</label>
 			<Icon
 				name="search"
@@ -210,7 +214,7 @@
 					<kbd aria-hidden="true">/</kbd>
 				{/if}
 			</span>
-		</div>
+		</search>
 
 		<div class="flex shrink-0 items-center gap-0.5 pt-1.5 pr-3 pb-1 pl-5">
 			<h2 class="m-0 min-w-0 flex-1 truncate label-caps">
@@ -334,8 +338,7 @@
 
 {#if sortMenu}
 	<ContextMenu
-		x={sortMenu.x}
-		y={sortMenu.y}
+		anchor={sortMenu}
 		items={sortItems}
 		ariaLabel="Order connections"
 		onpick={pickSort}

@@ -252,10 +252,12 @@ describe('Settings → AI → Agent', () => {
 			expect(maybe?.textContent).toContain('ACP support not confirmed')
 			expect(maybe?.querySelector('button')).toBeNull()
 			// Missing ones are collapsed behind a count.
-			expect(text).toContain('Not installed (1)')
-			expect(text).not.toContain('Copy command')
-			button(target, 'Not installed (1)').click()
+			const missing = target.querySelector('details')!
+			expect(missing.querySelector('summary')?.textContent?.trim()).toBe('Not installed (1)')
+			expect(missing.open).toBe(false)
+			missing.querySelector('summary')!.click()
 			await settle()
+			expect(missing.open).toBe(true)
 			expect(target.textContent).toContain('Copy command')
 			expect(target.textContent).toContain('antigravity.google/cli/install.sh')
 

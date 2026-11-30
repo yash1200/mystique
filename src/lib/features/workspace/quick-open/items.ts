@@ -116,7 +116,7 @@ export function collectQuickOpenItems(
 		}
 	}
 
-	const profiles = [...source.profiles].sort((a, b) => {
+	const profiles = source.profiles.toSorted((a, b) => {
 		const aCurrent = a.id === active ? 0 : 1
 		const bCurrent = b.id === active ? 0 : 1
 		if (aCurrent !== bCurrent) return aCurrent - bCurrent

@@ -58,16 +58,12 @@ export class ConnectionCache<T> {
 
 	/** Drop everything held for a closed connection. */
 	forget(connectionId: string) {
-		if (!(connectionId in this.byConnection)) return
-		const { [connectionId]: _drop, ...rest } = this.byConnection
-		this.byConnection = rest
+		delete this.byConnection[connectionId]
 	}
 
 	private patch(connectionId: string, next: Partial<ConnectionSlot<T>>) {
-		const cur = this.byConnection[connectionId] ?? emptySlot<T>()
-		this.byConnection = {
-			...this.byConnection,
-			[connectionId]: { ...cur, ...next },
-		}
+		const cur = this.byConnection[connectionId]
+		if (cur) Object.assign(cur, next)
+		else this.byConnection[connectionId] = { ...emptySlot<T>(), ...next }
 	}
 }

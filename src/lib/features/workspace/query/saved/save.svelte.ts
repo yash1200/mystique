@@ -1,5 +1,6 @@
 /** Save-query flow. Modal state lives here, not on WorkspaceShell. */
 import { errorMessage } from '#core/ipc'
+import { showToast } from '#features/toast'
 import { workspaceSession } from '#features/workspace/session'
 import { queryLanguageFor } from '../policy'
 import { saveQuery } from './saved-api'
@@ -110,9 +111,9 @@ class QuerySave {
 			this.error = null
 			this.thenClose = !!opts?.thenClose
 			this.modalOpen = true
-			return await new Promise<boolean>((resolve) => {
-				this.resolver = resolve
-			})
+			const { promise, resolve } = Promise.withResolvers<boolean>()
+			this.resolver = resolve
+			return await promise
 		}
 		this.savingTabId = tabId
 		try {
@@ -120,7 +121,7 @@ class QuerySave {
 			return true
 		} catch (e) {
 			console.warn('[mystique] save query:', e)
-			alert(errorMessage(e))
+			showToast('danger', errorMessage(e))
 			return false
 		} finally {
 			this.savingTabId = null

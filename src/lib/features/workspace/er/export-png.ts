@@ -215,6 +215,8 @@ function prepareExportClone(root: HTMLElement, layerW: number, layerH: number) {
 		)
 		el.classList.add('border-line')
 		el.style.opacity = '1'
+		// Cards skipped off-screen (content-visibility: auto) must paint in the export.
+		el.style.contentVisibility = 'visible'
 	})
 	host.appendChild(clone)
 	document.body.appendChild(host)
@@ -224,7 +226,7 @@ function prepareExportClone(root: HTMLElement, layerW: number, layerH: number) {
 
 /**
  * Snapshot `root` (the ER world layer) at the current card positions.
- * Grid, zoom transform, and `[data-er-export-hide]` chrome are omitted.
+ * Grid, zoom, and `[data-er-export-hide]` chrome are omitted.
  */
 export async function captureErDiagramPng(opts: {
 	root: HTMLElement
@@ -252,33 +254,22 @@ export async function captureErDiagramPng(opts: {
 	const { host, clone } = prepareExportClone(root, layerW, layerH)
 
 	try {
-		const full = await toCanvas(clone, {
+		// Render only the crop: the frame is crop-sized and the layer shifts under it.
+		const out = await toCanvas(clone, {
 			pixelRatio: EXPORT_PIXEL_RATIO,
 			backgroundColor: bg,
-			width: layerW,
-			height: layerH,
+			width: crop.width,
+			height: crop.height,
 			skipFonts: true,
 			style: {
-				transform: 'none',
+				width: `${layerW}px`,
+				height: `${layerH}px`,
+				transform: `translate(${-crop.x}px, ${-crop.y}px)`,
 				transformOrigin: 'top left',
 				backgroundImage: 'none',
 				backgroundColor: bg,
 			},
 		})
-
-		const sx = Math.round(crop.x * EXPORT_PIXEL_RATIO)
-		const sy = Math.round(crop.y * EXPORT_PIXEL_RATIO)
-		const sw = Math.max(1, Math.round(crop.width * EXPORT_PIXEL_RATIO))
-		const sh = Math.max(1, Math.round(crop.height * EXPORT_PIXEL_RATIO))
-
-		const out = document.createElement('canvas')
-		out.width = sw
-		out.height = sh
-		const ctx = out.getContext('2d')
-		if (!ctx) throw new Error('Could not create export canvas.')
-		ctx.fillStyle = bg
-		ctx.fillRect(0, 0, sw, sh)
-		ctx.drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh)
 		return canvasToPngBytes(out)
 	} finally {
 		host.remove()

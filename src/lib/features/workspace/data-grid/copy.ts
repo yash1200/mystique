@@ -127,14 +127,16 @@ export async function copyCellsFull(
 		await copyCells(build(cells), message, cells)
 		return
 	}
+	// Start the write before any await so it stays inside the user gesture.
+	const resolving = resolveLargeCells(cells, load, json)
+	const res = await copyTextToClipboard(resolving.then((r) => build(r.cells)))
 	let resolved
 	try {
-		resolved = await resolveLargeCells(cells, load, json)
+		resolved = await resolving
 	} catch (err) {
 		showToast('danger', `Copy failed: ${errorMessage(err)}`)
 		return
 	}
-	const res = await copyTextToClipboard(build(resolved.cells))
 	const partial = resolved.previews > 0
 	notifyCopy(res, partial ? `${message}. ${previewsNote(resolved.previews)}` : message, partial)
 }

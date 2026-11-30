@@ -9,6 +9,7 @@
 		valueToSelectDraft,
 	} from '#features/workspace/data-grid'
 	import { buildRowJson } from '#features/workspace/data-grid'
+	import { untrack } from 'svelte'
 
 	interface Props {
 		tableTitle: string
@@ -55,10 +56,17 @@
 		return next
 	}
 
-	let drafts = $state<Record<string, string>>(seedDrafts())
-	let focusedCol = $state<string | null>(null)
+	/** A new row or saved baseline reseeds the drafts and drops focus. */
+	const baselineKey = $derived(`${tableTitle}::${rowIndex}::${baselineVersion}`)
+	let drafts = $derived.by(() => {
+		void baselineKey
+		return untrack(seedDrafts)
+	})
+	let focusedCol = $derived.by(() => {
+		void baselineKey
+		return null as string | null
+	})
 	let query = $state('')
-	let lastBaselineKey = $state('')
 
 	const saved = $derived(savedRow ?? row)
 
@@ -166,18 +174,11 @@
 		return `${columns.length} column${columns.length === 1 ? '' : 's'}`
 	})
 
+	// Outputs flow up; the parent keeps the last values while this view is unmounted.
 	$effect(() => {
 		jsonText = computedJson
 		dirtyCount = computedDirty
 		statusLabel = computedStatus
-	})
-
-	$effect(() => {
-		const key = `${tableTitle}::${rowIndex}::${baselineVersion}`
-		if (key === lastBaselineKey) return
-		lastBaselineKey = key
-		drafts = seedDrafts()
-		focusedCol = null
 	})
 
 	$effect(() => {
@@ -328,7 +329,7 @@
 						{:else if multiline}
 							<textarea
 								class={cn(
-									'm-0 min-h-16 w-full resize-y rounded-md border bg-raised px-2 py-1.5',
+									'm-0 min-h-16 max-block-80 w-full resize-y field-sizing-content rounded-md border bg-raised px-2 py-1.5',
 									'font-mono text-label leading-relaxed text-fg',
 									'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft',
 									dirty ? 'border-warning/45' : 'border-line',

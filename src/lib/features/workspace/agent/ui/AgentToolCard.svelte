@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Icon } from '#core/ui'
 	import { cn } from '#core/util'
-	import { fade } from 'svelte/transition'
 	import type { LiveToolStatus } from '../live-run'
 	import { toolLabel, toolTarget } from '../tool-label'
 	import ChatMarkdown from './ChatMarkdown.svelte'
@@ -32,7 +31,8 @@
 		content = null,
 	}: Props = $props()
 
-	let open = $state(false)
+	/** The saved body renders on first open, not with every card in the thread. */
+	let opened = $state(false)
 
 	const running = $derived(status === 'running' || status === 'waiting')
 	const target = $derived(toolTarget(args ?? parsedArgs(content)))
@@ -54,48 +54,60 @@
 	}
 </script>
 
-<div class="self-stretch">
-	<button
-		type="button"
-		class="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left transition-colors duration-150 ease-out enabled:hover:bg-hover"
-		aria-expanded={body ? open : undefined}
-		disabled={!body}
-		onclick={() => (open = !open)}
-	>
-		{#if running}
-			<span class="agent-tool-spinner shrink-0" aria-hidden="true"></span>
-		{:else if status === 'error'}
-			<Icon name="alert-circle" class="shrink-0 text-danger" />
-		{:else}
-			<Icon name="schema" class="shrink-0 text-fg-muted" />
+{#snippet row()}
+	{#if running}
+		<span class="agent-tool-spinner shrink-0" aria-hidden="true"></span>
+	{:else if status === 'error'}
+		<Icon name="alert-circle" class="shrink-0 text-danger" />
+	{:else}
+		<Icon name="schema" class="shrink-0 text-fg-muted" />
+	{/if}
+	<span class="min-w-0 flex-1 truncate text-caption text-fg-secondary">
+		{toolLabel(name, running)}
+		{#if target}
+			<span class="font-mono text-fg-muted">· {target}</span>
 		{/if}
-		<span class="min-w-0 flex-1 truncate text-caption text-fg-secondary">
-			{toolLabel(name, running)}
-			{#if target}
-				<span class="font-mono text-fg-muted">· {target}</span>
-			{/if}
+	</span>
+	{#if summary && !running}
+		<span
+			class={cn(
+				'max-w-[45%] shrink-0 truncate text-caption',
+				status === 'error' ? 'text-danger' : 'text-fg-muted',
+			)}
+			title={summary}
+		>
+			{summary}
 		</span>
-		{#if summary && !running}
-			<span
-				class={cn(
-					'max-w-[45%] shrink-0 truncate text-caption',
-					status === 'error' ? 'text-danger' : 'text-fg-muted',
-				)}
-				title={summary}
+	{/if}
+{/snippet}
+
+<div class="self-stretch">
+	{#if body}
+		<details class="tool-card">
+			<!-- Click runs before the toggle, so the body is in place when it opens. -->
+			<summary
+				class="flex w-full cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-left transition-colors duration-150 ease-out hover:bg-hover [&::-webkit-details-marker]:hidden"
+				onclick={() => (opened = true)}
 			>
-				{summary}
-			</span>
-		{/if}
-		{#if body}
-			<Icon
-				name="chevron-down"
-				class={cn(
-					'shrink-0 text-fg-muted transition-transform duration-150 ease-out',
-					open && 'rotate-180',
-				)}
-			/>
-		{/if}
-	</button>
+				{@render row()}
+				<span class="tool-chevron flex shrink-0 text-fg-muted">
+					<Icon name="chevron-down" />
+				</span>
+			</summary>
+			<div
+				class="mt-1 overflow-hidden rounded-lg border border-line bg-raised p-2"
+				data-chat-message
+			>
+				{#if opened}
+					<ChatMarkdown source={body} {engine} compact />
+				{/if}
+			</div>
+		</details>
+	{:else}
+		<div class="flex w-full items-center gap-1.5 rounded-md px-1 py-1">
+			{@render row()}
+		</div>
+	{/if}
 	{#if status === 'waiting'}
 		<p class="m-0 mt-1 rounded-md bg-warning/10 px-2 py-1.5 text-caption text-fg-secondary">
 			Waiting for your approval in the dock{approvalSql ? ':' : '.'}
@@ -103,15 +115,6 @@
 				<code class="font-mono text-fg">{approvalSql.slice(0, 160)}</code>
 			{/if}
 		</p>
-	{/if}
-	{#if open && body}
-		<div
-			class="mt-1 overflow-hidden rounded-lg border border-line bg-raised p-2"
-			data-chat-message
-			transition:fade={{ duration: 140 }}
-		>
-			<ChatMarkdown source={body} {engine} compact />
-		</div>
 	{/if}
 </div>
 
@@ -134,6 +137,33 @@
 	@media (prefers-reduced-motion: reduce) {
 		.agent-tool-spinner {
 			animation: none;
+		}
+	}
+
+	.tool-card[open] .tool-chevron {
+		rotate: 180deg;
+	}
+
+	/* Slide open where interpolate-size exists; elsewhere it opens instantly. */
+	.tool-card::details-content {
+		interpolate-size: allow-keywords;
+		overflow: clip;
+		contain: layout;
+	}
+
+	.tool-card:not([open])::details-content {
+		block-size: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.tool-chevron {
+			transition: rotate 150ms ease-out;
+		}
+
+		.tool-card::details-content {
+			transition:
+				block-size 160ms ease-out,
+				content-visibility 160ms allow-discrete;
 		}
 	}
 </style>

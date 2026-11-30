@@ -75,6 +75,8 @@
 	/** A run is streaming. It lives in the store, so it survives a remount. */
 	const sending = $derived(agentChat.live !== null)
 	let elapsedSec = $state(0)
+	/** A run started since the pane opened, so its end is worth announcing. */
+	let ranHere = $state(false)
 	let error = $state<string | null>(null)
 	let listEl = $state<HTMLDivElement | null>(null)
 	let headerEl = $state<HTMLElement | null>(null)
@@ -191,6 +193,18 @@
 		if (elapsedSec < 8) return `Working… ${elapsedSec}s`
 		if (elapsedSec < 25) return `Waiting on ${who}… ${elapsedSec}s`
 		return `Still waiting on ${who}… ${elapsedSec}s`
+	})
+	/**
+	 * The one screen-reader announcement for a run: its start and its end.
+	 * Not the streamed text or the per-second label, which would talk over each other.
+	 * Errors announce through their Alert.
+	 */
+	const runStatus = $derived.by(() => {
+		if (sending) return 'Agent is working.'
+		if (!ranHere || agentChat.runError) return ''
+		if (canContinue)
+			return `Stopped after ${agentChat.exhausted?.turns} steps without an answer.`
+		return 'Agent replied.'
 	})
 	const threadEmpty = $derived(agentChat.messages.length === 0 && !sending)
 	/** Tables of this connection (and database) for `@` references. */
@@ -550,6 +564,7 @@
 			elapsedSec = 0
 			return
 		}
+		ranHere = true
 		const tick = setInterval(() => {
 			elapsedSec += 1
 		}, 1000)
@@ -657,6 +672,8 @@
 		</IconButton>
 	</header>
 
+	<p class="sr-only" role="status">{runStatus}</p>
+
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		<div
 			class="pointer-events-none absolute inset-x-0 top-0 z-1 h-4 bg-linear-to-b from-surface to-transparent"
@@ -718,7 +735,7 @@
 	{/if}
 
 	{#if canContinue}
-		<div class="flex shrink-0 items-center gap-2 px-3 pb-2" aria-live="polite">
+		<div class="flex shrink-0 items-center gap-2 px-3 pb-2">
 			<p class="m-0 min-w-0 flex-1 text-caption text-fg-secondary">
 				Stopped after {agentChat.exhausted?.turns} steps without an answer.
 			</p>

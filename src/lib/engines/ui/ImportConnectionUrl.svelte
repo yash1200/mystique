@@ -79,15 +79,15 @@
 			bind:value={url}
 			invalid={!!error}
 			disabled={disabled || importing}
-			onpaste={() => requestAnimationFrame(() => void apply())}
 			onkeydown={(e) => {
 				if (e.key !== 'Enter') return
 				e.preventDefault()
 				void apply()
 			}}
-			oninput={() => {
+			oninput={(e) => {
 				filled = false
 				error = null
+				if (e instanceof InputEvent && e.inputType === 'insertFromPaste') void apply()
 			}}
 		/>
 		<span class="absolute top-1/2 right-2 flex -translate-y-1/2">

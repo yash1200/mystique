@@ -13,12 +13,7 @@ export function applyCellBatch(
 	assign: (next: Record<string, unknown>[]) => void,
 ): Set<string> {
 	if (edits.length === 0) return new Set(dirtyKeys)
-	const byRow = new Map<number, CellEdit[]>()
-	for (const edit of edits) {
-		const list = byRow.get(edit.row)
-		if (list) list.push(edit)
-		else byRow.set(edit.row, [edit])
-	}
+	const byRow = Map.groupBy(edits, (edit) => edit.row)
 	const next = rows.map((row, index) => {
 		const editsForRow = byRow.get(index)
 		if (!editsForRow) return row

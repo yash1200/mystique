@@ -25,21 +25,18 @@
 
 {#if run.reasoning}
 	<li class="self-stretch">
-		<button
-			type="button"
-			class="rounded-md px-1 py-0.5 text-caption text-fg-muted transition-colors duration-150 hover:bg-hover hover:text-fg-secondary"
-			aria-expanded={showReasoning}
-			onclick={() => (showReasoning = !showReasoning)}
-		>
-			{showReasoning ? 'Hide reasoning' : 'Show reasoning'}
-		</button>
-		{#if showReasoning}
+		<details bind:open={showReasoning}>
+			<summary
+				class="w-fit cursor-pointer list-none rounded-md px-1 py-0.5 text-caption text-fg-muted transition-colors duration-150 hover:bg-hover hover:text-fg-secondary [&::-webkit-details-marker]:hidden"
+			>
+				{showReasoning ? 'Hide reasoning' : 'Show reasoning'}
+			</summary>
 			<p
 				class="m-0 mt-1 max-h-40 overflow-auto rounded-md bg-hover px-2.5 py-2 text-caption whitespace-pre-wrap text-fg-muted"
 			>
 				{run.reasoning.slice(-4000)}
 			</p>
-		{/if}
+		</details>
 	</li>
 {/if}
 {#each run.parts as part, i (part.kind === 'tool' ? `tool-${part.tool.id}` : `text-${i}`)}
@@ -55,7 +52,7 @@
 			/>
 		</li>
 	{:else if part.text.trim()}
-		<li class="self-stretch" data-chat-message aria-live="polite">
+		<li class="self-stretch" data-chat-message>
 			<ChatMarkdown source={part.text} {engine} />
 		</li>
 	{/if}
@@ -67,7 +64,6 @@
 {/if}
 <li
 	class="flex items-center gap-2 self-stretch rounded-[10px] bg-hover py-1.5 pr-1.5 pl-3"
-	aria-live="polite"
 	transition:fade={{ duration: 160 }}
 >
 	{#if thinking}

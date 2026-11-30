@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, modalPanel, overlayFade } from '#core/util'
+	import { cn, modalPanel } from '#core/util'
 	import type { IconName } from '#icons'
 	import type { Snippet } from 'svelte'
 	import { pushDialog } from './dialog-stack'
@@ -110,20 +110,40 @@
 		return pushDialog({ close: () => onclose(), dismissible: () => dismissible })
 	})
 
-	function onWindowKey(e: KeyboardEvent) {
-		if (!open || !dismissible) return
-		if (e.key === 'Escape') {
-			e.preventDefault()
-			onclose()
+	// Safari has no `closedby`: dismiss on a press and release on the backdrop.
+	const needsLightDismiss =
+		typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)
+	let pressedOutside = false
+
+	function atBackdrop(e: PointerEvent): boolean {
+		const dialog = e.currentTarget as HTMLDialogElement
+		if (e.target !== dialog) return false
+		const r = dialog.getBoundingClientRect()
+		return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+	}
+
+	/** Open as a modal: top layer, inert page, focus kept inside and returned on close. */
+	function modal(dialog: HTMLDialogElement) {
+		if (!dialog.open) dialog.showModal?.()
+		// Removal without an outro (parent torn down) still hands focus back.
+		return () => {
+			if (dialog.open) dialog.close()
 		}
 	}
 
-	function onBackdrop() {
+	function onCancel(e: Event) {
+		// The parent owns `open`: close through it so the exit animates.
+		e.preventDefault()
 		if (dismissible) onclose()
 	}
-</script>
 
-<svelte:window onkeydown={onWindowKey} />
+	function onClosed(e: Event) {
+		if (!open) return
+		// Engines may close without a `cancel` (a repeated Esc): keep the parent in charge.
+		if (dismissible) onclose()
+		else (e.currentTarget as HTMLDialogElement).showModal()
+	}
+</script>
 
 {#snippet head()}
 	<header
@@ -167,63 +187,90 @@
 {/snippet}
 
 {#if open}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center p-4"
-		role="presentation"
+	<dialog
+		{@attach modal}
+		class={cn(
+			'm-auto w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-line bg-raised p-0 text-fg shadow-lg',
+			sizes[size],
+			heights[height],
+			layout !== 'bare' && 'open:flex open:flex-col',
+			layout === 'bare' && sized && 'open:flex',
+			className,
+		)}
+		{style}
+		transition:modalPanel|global
+		closedby={dismissible ? 'any' : 'none'}
+		role={role === 'alertdialog' ? 'alertdialog' : undefined}
+		aria-labelledby={titleId}
 		{onkeydown}
+		oncancel={onCancel}
+		onclose={onClosed}
+		onpointerdown={(e) => (pressedOutside = needsLightDismiss && dismissible && atBackdrop(e))}
+		onpointerup={(e) => {
+			if (pressedOutside && atBackdrop(e)) onclose()
+			pressedOutside = false
+		}}
+		onoutrostart={(e) => e.currentTarget.setAttribute('data-closing', '')}
+		onoutroend={(e) => e.currentTarget.close()}
 	>
-		<button
-			type="button"
-			class="absolute inset-0 border-none bg-scrim"
-			aria-label="Dismiss"
-			transition:overlayFade|global
-			onclick={onBackdrop}
-			disabled={!dismissible}
-		></button>
-		<div
-			class={cn(
-				'relative z-10 w-full overflow-hidden rounded-xl border border-line bg-raised shadow-lg',
-				sizes[size],
-				heights[height],
-				layout !== 'bare' && 'flex flex-col',
-				layout === 'bare' && sized && 'flex',
-				className,
-			)}
-			{style}
-			transition:modalPanel|global
-			{role}
-			aria-modal="true"
-			aria-labelledby={titleId}
-		>
-			{#if layout === 'bare'}
-				{@render children?.()}
-			{:else}
-				{#if hasHead}
-					{@render head()}
-				{/if}
-				{#if children}
-					<div
-						class={cn(
-							layout === 'chrome'
-								? 'min-h-0'
-								: 'flex flex-col gap-4 px-5 pb-[1.125rem]',
-							layout === 'inset' && !hasHead && 'pt-5',
-							sized && 'min-h-0 flex-1 overflow-auto',
-							sized && layout === 'chrome' && 'flex flex-col',
-						)}
-					>
-						{@render children()}
-					</div>
-				{/if}
-				{#if footer}
-					<footer
-						class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3"
-					>
-						<span class="min-w-0 flex-1 text-label text-fg-muted">{note ?? ''}</span>
-						{@render footer()}
-					</footer>
-				{/if}
+		{#if layout === 'bare'}
+			{@render children?.()}
+		{:else}
+			{#if hasHead}
+				{@render head()}
 			{/if}
-		</div>
-	</div>
+			{#if children}
+				<div
+					class={cn(
+						layout === 'chrome'
+							? 'min-h-0'
+							: 'flex flex-col gap-4 px-5 pb-[1.125rem]',
+						layout === 'inset' && !hasHead && 'pt-5',
+						sized && 'min-h-0 flex-1 overflow-auto',
+						sized && layout === 'chrome' && 'flex flex-col',
+					)}
+				>
+					{@render children()}
+				</div>
+			{/if}
+			{#if footer}
+				<footer
+					class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3"
+				>
+					<span class="min-w-0 flex-1 text-label text-fg-muted">{note ?? ''}</span>
+					{@render footer()}
+				</footer>
+			{/if}
+		{/if}
+	</dialog>
 {/if}
+
+<style>
+	dialog:modal {
+		overscroll-behavior: contain;
+	}
+
+	dialog::backdrop {
+		overflow: hidden;
+		overscroll-behavior: contain;
+		background: var(--scrim);
+		transition: opacity 250ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+
+	@starting-style {
+		dialog::backdrop {
+			opacity: 0;
+		}
+	}
+
+	/* Set on outro start: the scrim fades with the panel (::backdrop takes no Svelte transition). */
+	dialog:global([data-closing])::backdrop {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		dialog::backdrop {
+			transition-duration: 140ms;
+		}
+	}
+</style>

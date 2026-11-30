@@ -1,5 +1,6 @@
 /** Saved-query library list + rename / delete / favorite. */
 import { errorMessage } from '#core/ipc'
+import { showToast } from '#features/toast'
 import { workspaceSession } from '#features/workspace/session'
 import { queryLanguageFor } from '../policy'
 import {
@@ -133,7 +134,7 @@ class QueryLibrary {
 				})
 				await refreshSavedQueries(activeId, true)
 			} catch (e) {
-				alert(errorMessage(e))
+				showToast('danger', errorMessage(e))
 			}
 			return
 		}
@@ -158,7 +159,7 @@ class QueryLibrary {
 					body: saved.body,
 				})
 			} catch (e) {
-				alert(errorMessage(e))
+				showToast('danger', errorMessage(e))
 			}
 			return
 		}
@@ -239,7 +240,7 @@ class QueryLibrary {
 			this.deleteOpen = false
 			this.deleteId = null
 		} catch (e) {
-			alert(errorMessage(e))
+			showToast('danger', errorMessage(e))
 		} finally {
 			this.deleteBusy = false
 		}

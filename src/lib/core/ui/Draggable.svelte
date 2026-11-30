@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { cn } from '#core/util'
 	import type { Snippet } from 'svelte'
-	import { onDestroy } from 'svelte'
+	import { onDestroy, tick } from 'svelte'
+	import { prefersReducedMotion } from 'svelte/motion'
 	export type DropEdge = 'before' | 'after'
 
 	export type DraggableApi = {
@@ -24,7 +25,10 @@
 		threshold?: number
 		previewClass?: string
 		onpickup?: (id: string) => void
-		/** `beforeId` is the item to insert in front of; `null` appends. */
+		/**
+		 * `beforeId` is the item to insert in front of; `null` appends. Pointer
+		 * drags and Alt+Arrow on a focused item (along `axis`) both land here.
+		 */
 		onreorder?: (movedId: string, beforeId: string | null) => void
 		children: Snippet<[DraggableApi]>
 		preview?: Snippet<[{ id: string }]>
@@ -44,10 +48,12 @@
 		preview,
 	}: Props = $props()
 
-	const reduceMotion =
-		typeof window !== 'undefined' &&
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches
-	const previewLift = reduceMotion ? '' : 'rotate(-2deg) scale(1.06)'
+	const previewLift = $derived(prefersReducedMotion.current ? '' : 'rotate(-2deg) scale(1.06)')
+	/** Top layer without reparenting where popovers exist; older engines portal to body. */
+	const canPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+	/** Polite live region text for keyboard moves. */
+	let announcement = $state('')
+	let announceTimer: ReturnType<typeof setTimeout> | undefined
 
 	let draggingId = $state<string | null>(null)
 	let dropBeforeId = $state<string | null | undefined>(undefined)
@@ -66,13 +72,13 @@
 	let previewX = 0
 	let previewY = 0
 
-	function portalToBody(node: HTMLElement) {
-		document.body.appendChild(node)
-		return {
-			destroy() {
-				node.remove()
-			},
+	function lift(node: HTMLElement) {
+		if (canPopover) {
+			node.showPopover()
+			return // Removing the node hides the popover.
 		}
+		document.body.appendChild(node)
+		return () => node.remove()
 	}
 
 	function applyPreviewPos() {
@@ -248,7 +254,43 @@
 		if (e.key === 'Escape' && draggingId) {
 			e.preventDefault()
 			endDrag(false)
+			return
 		}
+		if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) moveByKey(e)
+	}
+
+	/** Alt+Arrow on a focused item moves it one place along the axis. */
+	function moveByKey(e: KeyboardEvent) {
+		const back = axis === 'x' ? 'ArrowLeft' : 'ArrowUp'
+		const fwd = axis === 'x' ? 'ArrowRight' : 'ArrowDown'
+		const step =
+			e.key === back || (axis === 'both' && e.key === 'ArrowLeft') ? -1
+			: e.key === fwd || (axis === 'both' && e.key === 'ArrowRight') ? 1
+			: 0
+		if (!step || !enabled || draggingId || !onreorder || !scrollRoot) return
+		const focused = e.target instanceof HTMLElement ? e.target : null
+		const item = focused?.closest<HTMLElement>('[data-drag-id]')
+		const id = item?.dataset.dragId
+		if (!focused || !item || !id || !scrollRoot.contains(item)) return
+		const from = ids.indexOf(id)
+		const to = from + step
+		e.preventDefault()
+		if (from < 0 || to < 0 || to >= ids.length) return
+		onreorder(id, step < 0 ? ids[to]! : (ids[to + 1] ?? null))
+		const label = focused.getAttribute('aria-label') || focused.textContent?.trim() || 'item'
+		void tick().then(() => {
+			// A keyed move can detach the focused node for a moment and drop focus.
+			if (focused.isConnected && document.activeElement !== focused) {
+				focused.focus({ preventScroll: true })
+			}
+			focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+		})
+		// Clear, then announce after the focus re-announcement settles.
+		announcement = ''
+		clearTimeout(announceTimer)
+		announceTimer = setTimeout(() => {
+			announcement = `Moved ${label} to position ${to + 1} of ${ids.length}`
+		}, 500)
 	}
 
 	function ateClick(): boolean {
@@ -267,6 +309,7 @@
 	}
 
 	onDestroy(() => {
+		clearTimeout(announceTimer)
 		if (pendingId != null || draggingId) endDrag(false)
 	})
 </script>
@@ -280,12 +323,15 @@
 
 {@render children(api)}
 
+<span class="sr-only" role="status" aria-live="polite">{announcement}</span>
+
 {#if draggingId && previewW > 0 && preview}
 	<div
 		bind:this={previewEl}
-		use:portalToBody
+		popover={canPopover ? 'manual' : undefined}
+		{@attach lift}
 		class={cn(
-			'pointer-events-none fixed z-50 flex overflow-hidden rounded-md border border-line-strong bg-raised shadow-md',
+			'pointer-events-none fixed inset-auto z-50 m-0 flex overflow-hidden rounded-md border border-line-strong bg-raised p-0 text-fg shadow-md',
 			previewClass,
 		)}
 		style={previewStyle}

@@ -63,16 +63,11 @@ export function nearestErZoomStop(current: number, dir: 1 | -1): number {
 	if (dir > 0) {
 		return ER_ZOOM_STOPS.find((s) => s > current + 0.001) ?? ER_ZOOM_MAX
 	}
-	const prev = [...ER_ZOOM_STOPS].reverse().find((s) => s < current - 0.001)
-	return prev ?? ER_ZOOM_MIN
+	return ER_ZOOM_STOPS.findLast((s) => s < current - 0.001) ?? ER_ZOOM_MIN
 }
 
 export function isBrokenEdge(kind: ErEdgeKind | string): boolean {
 	return kind === 'broken' || kind === 'inferred' || kind === 'logical'
-}
-
-export function cloneDiagram<T>(d: T): T {
-	return JSON.parse(JSON.stringify(d)) as T
 }
 
 export function isEditableTarget(t: EventTarget | null): boolean {

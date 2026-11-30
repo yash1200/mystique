@@ -22,17 +22,51 @@
 
 	const warnings = $derived(plan.warnings ?? [])
 
-	function toggle(path: string) {
-		if (collapsed.has(path)) collapsed.delete(path)
-		else collapsed.add(path)
-	}
+	const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
 
 	function formatNum(value: number): string {
-		if (!Number.isFinite(value)) return ''
-		if (Number.isInteger(value)) return String(value)
-		return value.toFixed(2)
+		return Number.isFinite(value) ? numberFormat.format(value) : ''
 	}
 </script>
+
+{#snippet info(item: PlanNode, share: number | null)}
+	<div class="min-w-0 flex-1">
+		<div class="truncate font-mono text-body text-fg" title={item.name}>
+			{item.name}
+		</div>
+		<div
+			class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-caption text-fg-muted"
+		>
+			{#if item.rows != null}
+				<span>rows {formatNum(item.rows)}</span>
+			{/if}
+			{#if item.cost != null}
+				<span>cost {formatNum(item.cost)}</span>
+			{/if}
+			{#each item.fields ?? [] as field, i (`${i}:${field.label}`)}
+				<span>{field.label} {field.value}</span>
+			{/each}
+		</div>
+		{#if share != null}
+			<div class="mt-1 flex max-w-56 items-center gap-2">
+				<div
+					class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line"
+					title="Share of this node's cost that is not in its children"
+				>
+					<div
+						class="h-full rounded-full bg-accent"
+						style="width: {Math.round(share * 100)}%"
+					></div>
+				</div>
+				<span
+					class="shrink-0 font-mono text-caption tabular-nums text-fg-muted"
+				>
+					self {Math.round(share * 100)}%
+				</span>
+			</div>
+		{/if}
+	</div>
+{/snippet}
 
 {#snippet node(item: PlanNode, path: string)}
 	{@const children = item.children ?? []}
@@ -40,67 +74,39 @@
 		item.cost,
 		children.map((child) => child.cost),
 	)}
-	{@const open = !collapsed.has(path)}
-	<div class="min-w-0">
-		<div class="flex min-w-0 items-start gap-1.5 py-1">
-			{#if children.length > 0}
-				<button
-					type="button"
-					class="mt-0.5 grid size-4 shrink-0 place-items-center rounded-xs border-none bg-transparent text-fg-muted hover:bg-hover hover:text-fg [&_svg]:size-3"
-					aria-expanded={open}
-					aria-label={open ? 'Collapse plan node' : 'Expand plan node'}
-					onclick={() => toggle(path)}
+	{#if children.length > 0}
+		<!-- Open state lives in `collapsed` so it survives a switch to Raw and back. -->
+		<details
+			class="plan-node min-w-0"
+			open={!collapsed.has(path)}
+			ontoggle={(e) => {
+				if (e.currentTarget.open) collapsed.delete(path)
+				else collapsed.add(path)
+			}}
+		>
+			<summary
+				class="flex min-w-0 cursor-pointer list-none items-start gap-1.5 rounded-xs py-1 hover:bg-hover [&::-webkit-details-marker]:hidden"
+			>
+				<span
+					class="plan-chevron mt-0.5 grid size-4 shrink-0 place-items-center text-fg-muted [&_svg]:size-3"
+					aria-hidden="true"
 				>
-					<Icon name={open ? 'chevron-down' : 'chevron-right'} />
-				</button>
-			{:else}
-				<span class="mt-0.5 size-4 shrink-0"></span>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<div class="truncate font-mono text-body text-fg" title={item.name}>
-					{item.name}
-				</div>
-				<div
-					class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-caption text-fg-muted"
-				>
-					{#if item.rows != null}
-						<span>rows {formatNum(item.rows)}</span>
-					{/if}
-					{#if item.cost != null}
-						<span>cost {formatNum(item.cost)}</span>
-					{/if}
-					{#each item.fields ?? [] as field, i (`${i}:${field.label}`)}
-						<span>{field.label} {field.value}</span>
-					{/each}
-				</div>
-				{#if share != null}
-					<div class="mt-1 flex max-w-56 items-center gap-2">
-						<div
-							class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-line"
-							title="Share of this node's cost that is not in its children"
-						>
-							<div
-								class="h-full rounded-full bg-accent"
-								style="width: {Math.round(share * 100)}%"
-							></div>
-						</div>
-						<span
-							class="shrink-0 font-mono text-caption tabular-nums text-fg-muted"
-						>
-							self {Math.round(share * 100)}%
-						</span>
-					</div>
-				{/if}
-			</div>
-		</div>
-		{#if open && children.length > 0}
+					<Icon name="chevron-right" />
+				</span>
+				{@render info(item, share)}
+			</summary>
 			<div class="ml-3 border-l border-line pl-2">
 				{#each children as child, index (`${path}/${index}`)}
 					{@render node(child, `${path}/${index}`)}
 				{/each}
 			</div>
-		{/if}
-	</div>
+		</details>
+	{:else}
+		<div class="flex min-w-0 items-start gap-1.5 py-1">
+			<span class="mt-0.5 size-4 shrink-0"></span>
+			{@render info(item, share)}
+		</div>
+	{/if}
 {/snippet}
 
 <div class="flex min-h-0 min-w-0 flex-1 flex-col bg-app">
@@ -129,3 +135,9 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	.plan-node[open] > summary .plan-chevron {
+		rotate: 90deg;
+	}
+</style>

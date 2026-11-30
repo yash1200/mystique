@@ -21,7 +21,7 @@ import { workspaceSession } from '#features/workspace/session'
 import { OPEN_URL_IMPORT } from '#engines'
 import { cmd } from '#lib/app'
 import { goto } from '$app/navigation'
-import { createContext } from 'svelte'
+import { createContext, tick } from 'svelte'
 import { SvelteSet } from 'svelte/reactivity'
 import { copyConnectionUrl } from './facts'
 import {
@@ -209,9 +209,11 @@ export class HomeController {
 	}
 
 	/** Open the URL import on the create form. */
-	importUrl = () => {
+	importUrl = async () => {
 		if (this.view.kind !== 'create') this.create()
-		setTimeout(() => commands.run(OPEN_URL_IMPORT), 0)
+		// The form mounts in this flush and registers the import command.
+		await tick()
+		commands.run(OPEN_URL_IMPORT)
 	}
 
 	/** The connection context menu. */

@@ -26,7 +26,7 @@ export function writeTableDrag(
 }
 
 export function hasTableDrag(dataTransfer: DataTransfer | null): boolean {
-	return !!dataTransfer && Array.from(dataTransfer.types).includes(TABLE_DRAG_TYPE)
+	return !!dataTransfer && dataTransfer.types.includes(TABLE_DRAG_TYPE)
 }
 
 export function readTableDrag(

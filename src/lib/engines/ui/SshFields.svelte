@@ -62,17 +62,17 @@
 				class="font-mono"
 				bind:value={draft.sshHost}
 				placeholder="bastion.example.com"
+				required
 				{disabled}
 			/>
 		</Field>
 		<Field label="Port" htmlFor="ssh-port">
 			<Input
 				id="ssh-port"
-				type="number"
 				class="font-mono"
 				bind:value={draft.sshPort}
-				min="1"
-				max="65535"
+				inputmode="numeric"
+				pattern={'\\d{1,5}'}
 				{disabled}
 			/>
 		</Field>
@@ -82,6 +82,7 @@
 				class="font-mono"
 				bind:value={draft.sshUser}
 				placeholder="ec2-user"
+				required
 				{disabled}
 			/>
 		</Field>
@@ -105,6 +106,7 @@
 						class="min-w-0 flex-1 font-mono"
 						bind:value={draft.sshPrivateKeyPath}
 						placeholder="~/.ssh/id_ed25519"
+						required
 						{disabled}
 					/>
 					<Button class="shrink-0" {disabled} onclick={pickKey}>Browse…</Button>

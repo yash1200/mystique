@@ -25,6 +25,9 @@ const HEX_TEXT = /^\\x(?:[0-9a-fA-F]{2})*$/
 /** Bytes the grid preview shows before the ellipsis. */
 const PREVIEW_BYTES = 8
 
+/** Native hex/base64 on Uint8Array; WebKitGTK may not have it yet. */
+export const NATIVE_HEX = 'fromHex' in Uint8Array
+
 /** Column type is a byte string. Arrays (`bytea[]`) are not. */
 export function binaryColumnType(type: string | null | undefined): boolean {
 	const t = (type ?? '').trim().toLowerCase()
@@ -48,7 +51,8 @@ export function isBinaryValue(value: unknown, type: string | null | undefined): 
 /** Decode `\x…` hex, or a binary column's text (UTF-8). Odd hex is cut. */
 export function binaryBytes(text: string): Uint8Array {
 	if (text.startsWith('\\x') && /^[0-9a-fA-F]*$/.test(text.slice(2))) {
-		const hex = text.slice(2)
+		const hex = text.slice(2, 2 + ((text.length - 2) & ~1))
+		if (NATIVE_HEX) return Uint8Array.fromHex(hex)
 		const out = new Uint8Array(Math.floor(hex.length / 2))
 		for (let i = 0; i < out.length; i++) {
 			out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
@@ -98,6 +102,7 @@ export function binaryPreview(value: unknown, type: string | null | undefined): 
 }
 
 export function toHex(bytes: Uint8Array): string {
+	if (NATIVE_HEX) return bytes.toHex()
 	let out = ''
 	for (const b of bytes) out += b.toString(16).padStart(2, '0')
 	return out

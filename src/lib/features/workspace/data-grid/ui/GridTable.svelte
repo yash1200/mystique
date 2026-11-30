@@ -1,3 +1,10 @@
+<script module lang="ts">
+	/** DOM id of a rendered cell, for the grid's `aria-activedescendant`. */
+	export function gridCellId(prefix: string, row: number, col: string): string {
+		return `${prefix}-r${row}-${encodeURIComponent(col)}`
+	}
+</script>
+
 <script lang="ts">
 	/**
 	 * Windowed table grid. Rows use `computeResultWindow`. Columns use
@@ -48,6 +55,8 @@
 
 	interface Props {
 		table: TableMeta
+		/** Prefix for cell ids; the focusable `role="grid"` parent points at them. */
+		idPrefix: string
 		pageEntries: { row: Record<string, unknown>; index: number }[]
 		selectedRowIndex: number | null
 		/** Extra rows in a Shift/⌘ full-row multi-selection. */
@@ -91,6 +100,7 @@
 
 	let {
 		table,
+		idPrefix,
 		pageEntries,
 		selectedRowIndex,
 		isRowSelected = () => false,
@@ -202,6 +212,8 @@
 					column: (typeof table.columns)[number]
 					width: number
 					left: number | null
+					/** aria-colindex: the row-number column is 1. */
+					colIndex: number
 			  }
 		> = []
 		frozenColumns.forEach((column, index) => {
@@ -210,6 +222,7 @@
 				column,
 				width: frozenWidths[index] ?? colW,
 				left: indexW + (frozenOffsets[index] ?? 0),
+				colIndex: index + 2,
 			})
 		})
 		if (leadW > 0) parts.push({ key: 'lead', spacer: leadW })
@@ -222,6 +235,7 @@
 				column,
 				width: scrollWidths[index] ?? colW,
 				left: null,
+				colIndex: frozenColumns.length + index + 2,
 			})
 		}
 		if (tailW > 0) parts.push({ key: 'tail', spacer: tailW })
@@ -352,9 +366,7 @@
 		applyWindows(top, left)
 	}
 
-	function measure() {
-		const el = scrollEl
-		if (!el) return
+	function measure(el: HTMLElement) {
 		viewH = el.clientHeight
 		viewW = el.clientWidth
 		const root =
@@ -370,21 +382,12 @@
 		untrack(() => applyWindows(el.scrollTop, el.scrollLeft))
 	}
 
-	$effect(() => {
-		const el = scrollEl
-		if (!el) return
-		el.addEventListener('scroll', onScroll, { passive: true })
-		untrack(measure)
-		const ro =
-			typeof ResizeObserver === 'undefined'
-				? null
-				: new ResizeObserver(() => measure())
-		ro?.observe(el)
-		return () => {
-			el.removeEventListener('scroll', onScroll)
-			ro?.disconnect()
-		}
-	})
+	function observeSize(el: HTMLElement) {
+		untrack(() => measure(el))
+		const ro = new ResizeObserver(() => measure(el))
+		ro.observe(el)
+		return () => ro.disconnect()
+	}
 
 	$effect(() => {
 		void totalRows
@@ -399,18 +402,32 @@
 	})
 </script>
 
-<div class="gt-scroll min-h-0 flex-1" data-grid-scroll bind:this={scrollEl}>
+<div
+	class="gt-scroll min-h-0 flex-1"
+	data-grid-scroll
+	bind:this={scrollEl}
+	onscroll={onScroll}
+	{@attach observeSize}
+>
 	<div class="gt-canvas" style="width: {canvasW}px">
+		<!-- Two tables (sticky head, windowed body) inside one role="grid": the tables
+		     are presentational and the rows/cells carry explicit grid roles. -->
 		<table
 			class="gt-table border-collapse bg-side text-left"
 			data-grid-head
+			role="presentation"
 			style="width: {canvasW}px"
 		>
-			<thead class="sticky top-0 z-10">
-				<tr>
+			<!-- Explicit roles: the table is presentational, so these would not inherit theirs. -->
+			<!-- svelte-ignore a11y_no_redundant_roles -->
+			<thead class="sticky top-0 z-10" role="rowgroup">
+				<!-- svelte-ignore a11y_no_redundant_roles -->
+				<tr role="row" aria-rowindex={1}>
 					<th
 						class="gt-idx sticky left-0 z-20 border-b border-r border-line bg-side px-2 py-1.5 text-caption font-semibold text-fg-muted"
 						style="width: {indexW}px"
+						role="columnheader"
+						aria-colindex={1}
 					>
 						#
 					</th>
@@ -427,6 +444,8 @@
 							)}
 							style="width: {part.width}px;{part.left != null ? ` left: ${part.left}px;` : ''}"
 							title={col.type}
+							role="columnheader"
+							aria-colindex={part.colIndex}
 							aria-sort={ariaSort(col.name)}
 							oncontextmenu={(e) => {
 								e.preventDefault()
@@ -468,13 +487,16 @@
 								{/if}
 							</div>
 							{#if onColumnWidth}
+								<!-- A focusable separator is a widget (ARIA window splitter); Svelte lists it as static. -->
+								<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 								<div
 									class={cn(
 										'gt-resize',
 										resizing?.name === col.name && 'gt-resize-active',
 									)}
-									role="slider"
-									tabindex="-1"
+									role="separator"
+									aria-orientation="vertical"
+									tabindex="0"
 									aria-label="Width of {col.name}"
 									aria-valuemin={COL_W_MIN}
 									aria-valuemax={COL_W_MAX}
@@ -496,9 +518,11 @@
 		<div class="gt-body" style="height: {bodyH}px">
 			<table
 				class="gt-table border-collapse text-left"
+				role="presentation"
 				style="width: {canvasW}px; transform: translate3d(0, {rowY}px, 0)"
 			>
-				<tbody>
+				<!-- svelte-ignore a11y_no_redundant_roles -->
+				<tbody role="rowgroup">
 					{#each rowsShown as entry (entry.index)}
 						{@const i = entry.index}
 						{@const row = entry.row}
@@ -506,6 +530,7 @@
 						{@const stripe = i % 2 === 1}
 						{@const isNew = isNewRow(i)}
 						{@const isDeleted = isDeletedRow(i)}
+						<!-- svelte-ignore a11y_no_redundant_roles -->
 						<tr
 							class={cn(
 								'border-b border-line/70',
@@ -517,6 +542,8 @@
 								!isDeleted && !isNew && !rowSelected && stripe && 'bg-surface',
 							)}
 							style="height: {rowH}px"
+							role="row"
+							aria-rowindex={i + 2}
 							aria-selected={rowSelected}
 						>
 							<td
@@ -535,6 +562,8 @@
 														: 'bg-app text-fg-muted',
 								)}
 								style="width: {indexW}px"
+								role="rowheader"
+								aria-colindex={1}
 								title={isDeleted
 									? 'Marked for delete. Save to apply.'
 									: isNew
@@ -571,6 +600,10 @@
 									selectedCell?.row === i && selectedCell.col === col.name}
 								{@const cellSelected = isCellSelected(i, col.name)}
 								<td
+									id={gridCellId(idPrefix, i, col.name)}
+									role="gridcell"
+									aria-colindex={part.colIndex}
+									aria-selected={isFocused || cellSelected}
 									data-grid-cell
 									data-row={i}
 									data-col={col.name}

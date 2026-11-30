@@ -55,6 +55,8 @@
 	}: Props = $props()
 
 	const ID = 'agent-composer'
+	const LIST_ID = 'agent-composer-mentions'
+	const optionId = (i: number) => `${LIST_ID}-${i}`
 	let mention = $state<{ start: number; query: string } | null>(null)
 	let highlighted = $state(0)
 	let dropping = $state(false)
@@ -62,6 +64,17 @@
 		mention && tables.length > 0 ? mentionCandidates(tables, mention.query) : [],
 	)
 	const popupOpen = $derived(options.length > 0)
+
+	const CARET_KEYS = new Set([
+		'ArrowLeft',
+		'ArrowRight',
+		'ArrowUp',
+		'ArrowDown',
+		'Home',
+		'End',
+		'PageUp',
+		'PageDown',
+	])
 
 	function field(): HTMLTextAreaElement | null {
 		return document.getElementById(ID) as HTMLTextAreaElement | null
@@ -89,6 +102,8 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
+		// The IME owns Enter and the arrows while it composes.
+		if (e.isComposing || e.keyCode === 229) return
 		if (popupOpen) {
 			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 				e.preventDefault()
@@ -149,23 +164,27 @@
 	{#if popupOpen}
 		<ul
 			class="absolute inset-x-3 bottom-full z-10 m-0 mb-1 max-h-56 list-none overflow-auto rounded-[11px] border border-line bg-raised p-[5px] shadow-md"
+			id={LIST_ID}
 			role="listbox"
 			aria-label="Tables"
 		>
 			{#each options as table, i (`${table.database}.${mentionLabel(table)}`)}
-				<li role="option" aria-selected={i === highlighted}>
-					<button
-						type="button"
-						class={cn(
-							'flex h-[1.875rem] w-full items-center gap-2 rounded-[7px] px-[9px] text-left font-mono text-label text-fg',
-							i === highlighted ? 'bg-hover' : 'hover:bg-hover',
-						)}
-						onmousedown={(e) => e.preventDefault()}
-						onclick={() => pick(table)}
-					>
-						<Icon name="table" class="size-3.5 text-fg-muted" />
-						<span class="min-w-0 truncate">{mentionLabel(table)}</span>
-					</button>
+				<!-- Keys stay on the textarea, which points here with aria-activedescendant. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events -->
+				<li
+					id={optionId(i)}
+					role="option"
+					tabindex="-1"
+					aria-selected={i === highlighted}
+					class={cn(
+						'flex h-[1.875rem] w-full cursor-pointer items-center gap-2 rounded-[7px] px-[9px] text-left font-mono text-label text-fg',
+						i === highlighted ? 'bg-hover' : 'hover:bg-hover',
+					)}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => pick(table)}
+				>
+					<Icon name="table" class="size-3.5 text-fg-muted" />
+					<span class="min-w-0 truncate">{mentionLabel(table)}</span>
 				</li>
 			{/each}
 		</ul>
@@ -194,11 +213,15 @@
 			enterkeyhint="send"
 			aria-autocomplete="list"
 			aria-expanded={popupOpen}
+			aria-controls={popupOpen ? LIST_ID : undefined}
+			aria-activedescendant={popupOpen ? optionId(highlighted) : undefined}
 			{onkeydown}
 			oninput={trackMention}
-			onclick={trackMention}
+			onselectionchange={trackMention}
+			onpointerup={trackMention}
 			onkeyup={(e) => {
-				if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') trackMention()
+				// Engines without selectionchange on form controls (older WebKitGTK).
+				if (CARET_KEYS.has(e.key)) trackMention()
 			}}
 			onblur={() => (mention = null)}
 		/>

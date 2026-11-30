@@ -198,15 +198,8 @@ export function layoutErNodes(
 
 	if (connected.length > 0) {
 		const layerOf = assignLayers(connected, parentsOf)
-		const byLayer = new Map<number, ErNode[]>()
-		let maxLayer = 0
-		for (const n of connected) {
-			const L = layerOf.get(n.id) ?? 0
-			maxLayer = Math.max(maxLayer, L)
-			const arr = byLayer.get(L) ?? []
-			arr.push(n)
-			byLayer.set(L, arr)
-		}
+		const byLayer = Map.groupBy(connected, (n) => layerOf.get(n.id) ?? 0)
+		const maxLayer = Math.max(0, ...byLayer.keys())
 
 		for (let L = 0; L <= maxLayer; L++) {
 			const list = byLayer.get(L) ?? []

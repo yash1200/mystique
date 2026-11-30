@@ -75,7 +75,5 @@ export function reopenTab(
 		entry.tab.kind === 'query' && (entry.text ?? '') !== (entry.baseline ?? '')
 	const tab: WorkspaceTab = { ...entry.tab, dirty }
 	const index = Math.max(0, Math.min(entry.index, openTabs.length))
-	const next = [...openTabs]
-	next.splice(index, 0, tab)
-	return { tab, openTabs: next }
+	return { tab, openTabs: openTabs.toSpliced(index, 0, tab) }
 }

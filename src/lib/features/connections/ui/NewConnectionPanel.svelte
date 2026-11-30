@@ -48,7 +48,7 @@
 		draftPreview,
 		namePlaceholder,
 	} from '../model'
-	import { suggestReadOnly } from '../profile-fields'
+	import { suggestReadOnly, timeoutError } from '../profile-fields'
 	import { validateDraftForSave, validateDraftForTest } from '../validate'
 	import ColorSwatchGroup from './ColorSwatchGroup.svelte'
 	import ConnectionTile from './ConnectionTile.svelte'
@@ -81,6 +81,9 @@
 		'sshPassphrase',
 		'clearStoredSshPassword',
 	] as const satisfies readonly (keyof ConnectionFormDraft)[]
+
+	/** Fields an adapter rule can be about, in the order the rules check them. */
+	const RULE_FIELDS = ['conn-host', 'conn-database', 'conn-path', 'conn-uri']
 
 	const ENVIRONMENTS: SegmentedOption[] = [
 		{ value: 'local', label: 'Local', dot: 'var(--text-3)' },
@@ -137,6 +140,22 @@
 			!draft.password,
 	)
 
+	// The save rules as native validity, so Save stops on the field and
+	// :user-invalid marks it. An adapter message sits on the first empty field it covers.
+	$effect(() => {
+		let message = adapter.connection.validate(draft, 'save') ?? ''
+		for (const id of RULE_FIELDS) {
+			const field = formEl?.querySelector<HTMLInputElement>(`#${id}`)
+			if (!field) continue
+			const here = message !== '' && !field.value.trim()
+			field.setCustomValidity(here ? message : '')
+			if (here) message = ''
+		}
+		formEl
+			?.querySelector<HTMLInputElement>('#conn-timeout')
+			?.setCustomValidity(timeoutError(draft.queryTimeout) ?? '')
+	})
+
 	function onEngineChange(next: string) {
 		if (next === draft.engine) return
 		formError = null
@@ -161,6 +180,19 @@
 
 	async function runTest() {
 		formError = null
+		// The native checks first (SSH, ports, adapter rules); a test needs no name or timeout.
+		const invalid = [...(formEl?.elements ?? [])].find(
+			(el): el is HTMLInputElement =>
+				el instanceof HTMLInputElement &&
+				el.id !== 'conn-name' &&
+				el.id !== 'conn-timeout' &&
+				el.willValidate &&
+				!el.validity.valid,
+		)
+		if (invalid) {
+			invalid.reportValidity()
+			return
+		}
 		const next = currentDraft()
 		formError = validateDraftForTest(next)
 		if (formError) return
@@ -171,6 +203,7 @@
 		}
 	}
 
+	/** Runs once the native checks pass; the rest (engine available) shows in the alert. */
 	async function submit(e: SubmitEvent) {
 		e.preventDefault()
 		if (busy) return
@@ -192,7 +225,7 @@
 <form
 	bind:this={formEl}
 	id={FORM_ID}
-	class="mx-auto flex w-full max-w-[70rem] flex-wrap items-start gap-7 px-10 pt-9 pb-20"
+	class="mx-auto flex w-full max-w-[70rem] flex-wrap items-start gap-7 px-10 pt-9 pb-20 [&_:user-invalid]:border-danger [&_:user-invalid]:shadow-[0_0_0_3px_var(--danger-soft)]"
 	aria-label={isEdit ? 'Edit connection' : 'New connection'}
 	onsubmit={submit}
 >
@@ -228,6 +261,7 @@
 						id="conn-name"
 						placeholder={namePlaceholder(draft.engine)}
 						bind:value={draft.name}
+						required
 					/>
 				</Field>
 				<Field label="Environment">
@@ -324,6 +358,7 @@
 						id="conn-timeout"
 						class="w-28 text-right font-mono"
 						inputmode="numeric"
+						pattern="\d+"
 						placeholder={timeoutLabel(appPrefs.queryTimeoutSecs)}
 						bind:value={draft.queryTimeout}
 						disabled={busy}

@@ -18,7 +18,6 @@
 		ER_ZOOM_MIN,
 		FAMILY_META,
 		clampErZoom,
-		cloneDiagram,
 		erEdgesDrawOrder,
 		erFkColumnIds,
 		erFocusedLink,
@@ -153,7 +152,7 @@
 		lastInitKey = key
 
 		if (live && live.nodes) {
-			const cloned = cloneDiagram({
+			const cloned = $state.snapshot({
 				family: live.family || f,
 				nodes: live.nodes,
 				edges: live.edges ?? [],

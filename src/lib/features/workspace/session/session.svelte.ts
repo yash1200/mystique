@@ -730,14 +730,12 @@ class WorkspaceSessionStore {
 			beforeId == null ? conn.length : conn.findIndex((t) => t.id === beforeId)
 		if (from < 0 || dest < 0 || from === dest || from + 1 === dest) return
 
-		const nextConn = conn.slice()
-		const [item] = nextConn.splice(from, 1)
+		const item = conn[from]!
+		const rest = conn.toSpliced(from, 1)
 		const insertAt =
-			beforeId == null
-				? nextConn.length
-				: nextConn.findIndex((t) => t.id === beforeId)
+			beforeId == null ? rest.length : rest.findIndex((t) => t.id === beforeId)
 		if (insertAt < 0) return
-		nextConn.splice(insertAt, 0, item)
+		const nextConn = rest.toSpliced(insertAt, 0, item)
 
 		let i = 0
 		this.openTabs = this.openTabs.map((t) =>
@@ -760,16 +758,12 @@ class WorkspaceSessionStore {
 				: this.sessions.findIndex((s) => s.profile.id === beforeId)
 		if (dest < 0 || from === dest || from + 1 === dest) return
 
-		const next = this.sessions.slice()
-		const [item] = next.splice(from, 1)
-		if (!item) return
+		const item = this.sessions[from]!
+		const rest = this.sessions.toSpliced(from, 1)
 		const insertAt =
-			beforeId == null
-				? next.length
-				: next.findIndex((s) => s.profile.id === beforeId)
+			beforeId == null ? rest.length : rest.findIndex((s) => s.profile.id === beforeId)
 		if (insertAt < 0) return
-		next.splice(insertAt, 0, item)
-		this.sessions = next
+		this.sessions = rest.toSpliced(insertAt, 0, item)
 	}
 
 	getQueryRunCache(tabId: string): QueryRunCache | undefined {

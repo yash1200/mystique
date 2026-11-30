@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ContextMenu, Icon, type ContextMenuItem } from '#core/ui'
+	import { ContextMenu, Icon, IconButton, type ContextMenuItem } from '#core/ui'
 	import { cn, formatRelativeTime } from '#core/util'
 	import { CatalogIcon } from '#features/workspace/catalog'
 	import type { SavedQueryListItem } from './saved-types'
@@ -21,7 +21,10 @@
 
 	let { items, query, selectedId, onselect, onaction }: Props = $props()
 
-	let menu = $state<{ id: string; x: number; y: number } | null>(null)
+	/** Right-click opens at the pointer; the row's More button anchors it. */
+	let menu = $state<
+		{ id: string; x?: number; y?: number; anchor?: HTMLElement } | null
+	>(null)
 
 	const menuItems = $derived.by((): ContextMenuItem[] => {
 		const current = items.find((s) => s.id === menu?.id)
@@ -45,6 +48,15 @@
 		menu = { id, x: e.clientX, y: e.clientY }
 	}
 
+	function toggleMenu(e: MouseEvent, id: string) {
+		if (menu?.id === id && menu.anchor) {
+			menu = null
+			return
+		}
+		const t = e.currentTarget
+		if (t instanceof HTMLElement) menu = { id, anchor: t }
+	}
+
 	function onMenuPick(action: string) {
 		const id = menu?.id
 		menu = null
@@ -66,12 +78,13 @@
 		{/if}
 	</p>
 {:else}
-	<ul class="m-0 list-none p-0">
+	<ul role="list" class="m-0 list-none p-0">
 	{#each items as item (item.id)}
 		{@const active = selectedId === item.id}
+		{@const menuOpen = menu?.id === item.id && menu.anchor != null}
 		<li
 			class={cn(
-				'group flex items-start rounded-md',
+				'saved-row group flex items-start rounded-md',
 				active ? 'bg-accent-soft text-accent-text' : 'text-fg hover:bg-hover',
 			)}
 		>
@@ -119,6 +132,22 @@
 			>
 				<Icon name={item.favorite ? 'star-filled' : 'star'} class="size-3.5" />
 			</button>
+			<IconButton
+				label="More actions"
+				variant="quiet"
+				size="sm"
+				class={cn(
+					'mt-1 mr-1 size-6',
+					!active &&
+						!menuOpen &&
+						'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100',
+				)}
+				aria-haspopup="menu"
+				aria-expanded={menuOpen}
+				onclick={(e) => toggleMenu(e, item.id)}
+			>
+				<Icon name="chevron-down" />
+			</IconButton>
 		</li>
 	{/each}
 	</ul>
@@ -128,9 +157,23 @@
 	<ContextMenu
 		x={menu.x}
 		y={menu.y}
+		anchor={menu.anchor}
 		items={menuItems}
 		ariaLabel="Saved query actions"
 		onpick={onMenuPick}
 		onclose={() => (menu = null)}
 	/>
 {/if}
+
+<style>
+	/* Long libraries: skip layout and paint for rows scrolled out of view. */
+	.saved-row {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 44px;
+	}
+
+	/* Paint containment clips anything outside the row, so draw focus rings inside. */
+	.saved-row :global(:focus-visible) {
+		outline-offset: -2px;
+	}
+</style>

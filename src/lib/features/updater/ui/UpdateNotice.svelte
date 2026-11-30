@@ -34,16 +34,33 @@
 		}
 	})
 
+	const mbFormat = new Intl.NumberFormat(undefined, {
+		style: 'unit',
+		unit: 'megabyte',
+		maximumFractionDigits: 1,
+	})
+
 	function megabytes(bytes: number): string {
-		return (bytes / 1024 / 1024).toFixed(1)
+		return mbFormat.format(bytes / 1024 / 1024)
 	}
+
+	/** Read once per phase, not on every progress tick. */
+	const announcement = $derived(
+		!shown || !update
+			? ''
+			: phase.kind === 'failed'
+				? `${head.title}. ${phase.message}`
+				: head.title,
+	)
 </script>
+
+<!-- Always mounted, so each phase change is announced. -->
+<p class="sr-only" role="status">{announcement}</p>
 
 {#if shown && update}
 	<section
 		class="w-80 max-w-[calc(100vw-2.5rem)] rounded-lg bg-raised p-3.5 text-body text-fg shadow-lg"
 		aria-labelledby="update-notice-title"
-		aria-live="polite"
 		transition:toastSlide|global
 	>
 		<div class="flex items-start gap-2.5">
@@ -80,26 +97,19 @@
 
 		{#if phase.kind === 'downloading'}
 			<div class="mt-3 pl-9.5">
-				<div
-					class="h-1 overflow-hidden rounded-full bg-field"
-					role="progressbar"
-					aria-label="Download progress"
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={percent ?? undefined}
-				>
-					<div
-						class={cn('h-full rounded-full bg-accent transition-[width] duration-150', percent == null && 'w-full animate-pulse')}
-						style={percent == null ? undefined : `width: ${percent}%`}
-					></div>
-				</div>
+				<!-- No `value` until the total is known: indeterminate. -->
+				{#if percent == null}
+					<progress class="download" aria-label="Download progress"></progress>
+				{:else}
+					<progress class="download" aria-label="Download progress" value={percent} max="100"></progress>
+				{/if}
 				<p class="mt-1.5 mb-0 font-mono text-caption text-fg-muted tabular-nums">
 					{#if !phase.connected}
 						<span class="font-sans">Connecting…</span>
 					{:else if phase.total}
-						{megabytes(phase.received)} of {megabytes(phase.total)} MB
+						{megabytes(phase.received)} of {megabytes(phase.total)}
 					{:else}
-						{megabytes(phase.received)} MB
+						{megabytes(phase.received)}
 					{/if}
 				</p>
 			</div>
@@ -129,3 +139,58 @@
 		{/if}
 	</section>
 {/if}
+
+<style>
+	.download {
+		display: block;
+		width: 100%;
+		height: 0.25rem;
+		appearance: none;
+		border: 0 solid;
+		border-radius: 9999px;
+		overflow: clip;
+		background: var(--color-field);
+		/* The indeterminate segment slides in track units. */
+		container-type: inline-size;
+	}
+	.download::-webkit-progress-bar {
+		background: transparent;
+	}
+	.download::-webkit-progress-value {
+		background: var(--color-accent);
+		border-radius: 9999px;
+		transition: inline-size 150ms;
+	}
+	.download::-moz-progress-bar {
+		background: var(--color-accent);
+		border-radius: 9999px;
+	}
+	.download:indeterminate::-webkit-progress-value {
+		animation: download-slide 1.5s infinite linear;
+	}
+	.download:indeterminate::-moz-progress-bar {
+		animation: download-slide 1.5s infinite linear;
+	}
+	/* Slower, never off: without its animation the indeterminate fill is empty. */
+	@media (prefers-reduced-motion: reduce) {
+		.download:indeterminate::-webkit-progress-value {
+			animation-duration: 10s;
+		}
+		.download:indeterminate::-moz-progress-bar {
+			animation-duration: 10s;
+		}
+	}
+	@keyframes download-slide {
+		from,
+		to {
+			inline-size: 30%;
+			margin-right: auto;
+		}
+		from {
+			translate: -100%;
+		}
+		to {
+			translate: 100cqi;
+		}
+	}
+</style>

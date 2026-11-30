@@ -37,16 +37,15 @@
 
 <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-3.5">
 	<Field label="Host" htmlFor="conn-host">
-		<Input id="conn-host" class="font-mono" bind:value={draft.host} {disabled} />
+		<Input id="conn-host" class="font-mono" bind:value={draft.host} required {disabled} />
 	</Field>
 	<Field label="Port" htmlFor="conn-port">
 		<Input
 			id="conn-port"
-			type="number"
 			class="font-mono"
 			bind:value={draft.port}
-			min="1"
-			max="65535"
+			inputmode="numeric"
+			pattern={'\\d{1,5}'}
 			{disabled}
 		/>
 	</Field>

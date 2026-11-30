@@ -283,9 +283,7 @@
 <main class="flex min-w-0 flex-1 flex-col">
 	<!-- Tabs stay visible: explorer / saved / history all open content in the editor. -->
 	{#if (sideMode === 'explorer' || sideMode === 'saved-queries' || sideMode === 'history') && activeId}
-		<div
-			class="flex min-w-0 shrink-0 [&>[role=tablist]]:min-w-0 [&>[role=tablist]]:flex-1"
-		>
+		<div class="flex min-w-0 shrink-0">
 			<TableTabs
 				tabs={connectionTabs}
 				{activeTabId}

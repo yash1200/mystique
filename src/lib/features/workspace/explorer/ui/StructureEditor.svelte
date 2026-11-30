@@ -100,7 +100,7 @@
 	const autoPlan = latestRun({
 		delayMs: 300,
 		run: () => {
-			const next = draft ? draftToSend(draft, validatorText) : null
+			const next = draft ? draftToSend($state.snapshot(draft), validatorText) : null
 			if (!next) return Promise.resolve(null)
 			return withLiveSession(connectionId, (sessionId) =>
 				planEngineDdl({ sessionId, draft: next }),
@@ -126,7 +126,7 @@
 
 	async function apply() {
 		if (!draft || !canApply) return
-		const snapshot = draftToSend(draft, validatorText)
+		const snapshot = draftToSend($state.snapshot(draft), validatorText)
 		busy = true
 		error = null
 		try {

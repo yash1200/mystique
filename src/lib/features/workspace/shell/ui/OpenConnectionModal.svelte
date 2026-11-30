@@ -26,7 +26,6 @@
 	let query = $state('')
 	/** The highlighted row; arrow keys move it, Enter opens it. */
 	let cursor = $state(0)
-	let listEl = $state<HTMLUListElement | null>(null)
 
 	const loading = $derived(connectionProfiles.loading && !connectionProfiles.items.length)
 	const loadError = $derived(connectionProfiles.error)
@@ -43,13 +42,18 @@
 						(field) => String(field ?? '').toLowerCase().includes(q),
 					)
 				})
-		return [...rows].sort((a, b) => {
+		return rows.toSorted((a, b) => {
 			if (a.favorite !== b.favorite) return a.favorite ? -1 : 1
 			return byName(a, b)
 		})
 	})
 
 	const current = $derived(filtered[Math.min(cursor, filtered.length - 1)] ?? null)
+	const listShown = $derived(!loading && !loadError && filtered.length > 0)
+
+	function optionId(id: string): string {
+		return `${LIST_ID}-${id}`
+	}
 
 	function open(profile: ConnectionProfile | null = current) {
 		if (profile && !busy) onpick(profile)
@@ -59,10 +63,12 @@
 		if (!filtered.length) return
 		cursor = (Math.min(cursor, filtered.length - 1) + delta + filtered.length) % filtered.length
 		await tick()
-		listEl?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+		if (current) document.getElementById(optionId(current.id))?.scrollIntoView({ block: 'nearest' })
 	}
 
 	function onKey(e: KeyboardEvent) {
+		// Enter that commits an IME composition is not a pick.
+		if (e.isComposing || e.keyCode === 229) return
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault()
 			void move(e.key === 'ArrowDown' ? 1 : -1)
@@ -97,7 +103,11 @@
 			inset="start"
 			placeholder="Filter by name, engine, host…"
 			aria-label="Filter connections"
+			role="combobox"
+			aria-autocomplete="list"
+			aria-expanded={listShown}
 			aria-controls={LIST_ID}
+			aria-activedescendant={listShown && current ? optionId(current.id) : undefined}
 			bind:value={query}
 			disabled={busy}
 			autofocus
@@ -124,8 +134,8 @@
 		{:else if filtered.length === 0}
 			<p class="m-0 px-3 py-10 text-center text-fg-muted">No saved connection matches "{query.trim()}".</p>
 		{:else}
+			<!-- Focus stays in the filter (aria-activedescendant); options are mouse targets. -->
 			<ul
-				bind:this={listEl}
 				id={LIST_ID}
 				class="m-0 flex max-h-[20rem] list-none flex-col gap-0.5 overflow-auto p-0"
 				role="listbox"
@@ -133,41 +143,44 @@
 			>
 				{#each filtered as conn, i (conn.id)}
 					{@const on = current?.id === conn.id}
-					<li role="option" aria-selected={on}>
-						<button
-							type="button"
-							tabindex="-1"
-							class={cn(
-								'flex w-full items-center gap-3 rounded-[10px] border-none p-2.5 text-left text-fg',
-								'transition-[background-color,box-shadow] duration-150',
-								on
-									? 'bg-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent)]'
-									: 'bg-transparent hover:bg-hover',
-							)}
-							disabled={busy}
-							onclick={() => (cursor = i)}
-							ondblclick={() => open(conn)}
-						>
-							<ConnectionTile engine={conn.engine} color={colorHex(conn.colorId)} size="md" />
-							<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-								<span class="flex min-w-0 items-center gap-2">
-									<span class="min-w-0 truncate font-medium">{conn.name}</span>
-									{#if conn.environment === 'production'}
-										<Pill tone="warning" uppercase compact>Prod</Pill>
-									{/if}
-									{#if conn.readOnly}
-										<Pill tone="info" uppercase compact>RO</Pill>
-									{/if}
-									{#if conn.favorite}
-										<span class="flex text-warning [&_svg]:size-3"><Icon name="star-filled" /></span>
-									{/if}
-								</span>
-								<span class="truncate font-mono text-caption text-fg-muted">
-									{engineLabel(conn.engine)} · {connectionTarget(conn)}
-								</span>
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<li
+						role="option"
+						id={optionId(conn.id)}
+						aria-selected={on}
+						aria-disabled={busy || undefined}
+						class={cn(
+							'flex w-full cursor-default items-center gap-3 rounded-[10px] p-2.5 text-left text-fg',
+							'transition-[background-color,box-shadow] duration-150',
+							on
+								? 'bg-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent)]'
+								: 'bg-transparent hover:bg-hover',
+							busy && 'opacity-60',
+						)}
+						onclick={() => {
+							if (!busy) cursor = i
+						}}
+						ondblclick={() => open(conn)}
+					>
+						<ConnectionTile engine={conn.engine} color={colorHex(conn.colorId)} size="md" />
+						<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+							<span class="flex min-w-0 items-center gap-2">
+								<span class="min-w-0 truncate font-medium">{conn.name}</span>
+								{#if conn.environment === 'production'}
+									<Pill tone="warning" uppercase compact>Prod</Pill>
+								{/if}
+								{#if conn.readOnly}
+									<Pill tone="info" uppercase compact>RO</Pill>
+								{/if}
+								{#if conn.favorite}
+									<span class="flex text-warning [&_svg]:size-3"><Icon name="star-filled" /></span>
+								{/if}
 							</span>
-							{#if on}<kbd aria-hidden="true">↵</kbd>{/if}
-						</button>
+							<span class="truncate font-mono text-caption text-fg-muted">
+								{engineLabel(conn.engine)} · {connectionTarget(conn)}
+							</span>
+						</span>
+						{#if on}<kbd aria-hidden="true">↵</kbd>{/if}
 					</li>
 				{/each}
 			</ul>
