@@ -1,8 +1,8 @@
 # Local SQLite schema
 
-> **Schema SQL (canonical):** [`crates/mystique-core/schema/schema.sql`](../crates/mystique-core/schema/schema.sql)
-> **Code:** `crates/mystique-core/src/storage/sqlite/schema.rs` · repositories in `storage/sqlite/repositories/`
-> **Backend layout:** [`BACKEND_STRUCTURE.md`](./BACKEND_STRUCTURE.md)
+> Schema SQL (canonical): [`crates/mystique-core/schema/schema.sql`](../crates/mystique-core/schema/schema.sql)
+> Code: `crates/mystique-core/src/storage/sqlite/schema.rs` · repositories in `storage/sqlite/repositories/`
+> Backend layout: [`BACKEND_STRUCTURE.md`](./BACKEND_STRUCTURE.md)
 
 Mystique keeps its own data (connection profiles, saved queries, history,
 chats, settings) in one SQLite file. It is not the user's database; those are
@@ -20,7 +20,7 @@ reached at runtime through the engine plugins.
 ## Versioning: one schema, no migrations
 
 The whole schema is one file, created in one transaction on a new database.
-`PRAGMA user_version` holds `SCHEMA_VERSION` (currently **1**).
+`PRAGMA user_version` holds `SCHEMA_VERSION` (currently 1).
 
 On open (`AppDatabase::open`):
 
@@ -28,7 +28,7 @@ On open (`AppDatabase::open`):
 | --- | --- |
 | Nothing | The schema is created and stamped. |
 | This version | Opened as is. |
-| An older schema (any build before the squash, or a lower version) | The file and its `-wal` / `-shm` are renamed to `mystique.db.<UTC time>.bak`, and a new database is created. Nothing is converted. |
+| An older schema (from an older build, or a lower version) | The file and its `-wal` / `-shm` are renamed to `mystique.db.<UTC time>.bak`, and a new database is created. Nothing is converted. |
 | A newer version | Refused with an error; the file is left untouched. |
 
 To change the schema: edit `schema.sql`, bump `SCHEMA_VERSION`, and update the
@@ -38,16 +38,16 @@ Write a real migration instead only once that is no longer acceptable.
 
 ## Design
 
-- **Engine-agnostic profiles.** A connection row stores `engine` plus
+- Profiles are engine-agnostic. A connection row stores `engine` plus
   `plugin_config`, a JSON object owned by that engine's plugin (host and port,
   a URI, a file path…). A new engine needs no new columns.
-- **No secrets in rows.** Passwords, SSH secrets and TLS passphrases are
+- Rows hold no secrets. Passwords, SSH secrets and TLS passphrases are
   AES-256-GCM envelopes in `secrets`, sealed with one vault key that lives in
   the OS keychain (a 0600 file in debug builds). `connections.secret_ref` /
   `ssh_secret_ref` only say *whether* a sealed secret exists (`'vault'` or
   NULL). AI provider keys and agent environment secrets are envelopes too,
   owned by `'app'`. See `crates/mystique-core/src/secrets.rs`.
-- **Conventions.** Ids are `INTEGER PRIMARY KEY AUTOINCREMENT` (never reused);
+- Ids are `INTEGER PRIMARY KEY AUTOINCREMENT` (never reused);
   timestamps are ISO-8601 UTC text; flags are `INTEGER` 0/1 with a `CHECK`;
   JSON is `TEXT`.
 
@@ -62,7 +62,7 @@ Write a real migration instead only once that is no longer acceptable.
 | `workspace_tabs` | Tabs restored on reopen | Query, table and model tabs; cascades with the connection. |
 | `grid_column_layout` | Column order, hidden, frozen, widths per table | `connection_id` is text: a profile id, or a session id for an unsaved connection, so it is not a foreign key. |
 | `grid_saves` | Undo for the last grid saves (20 per table) | Same `connection_id` rule. |
-| `tool_access` | MCP / agent access level per connection or database | `database = ''` is the connection-wide row; `level` NULL inherits the global default (an app setting). |
+| `tool_access` | MCP / agent access level per connection or database | `database = ''` is the connection-wide row; `level` (none / read / write / full) NULL inherits the global default (an app setting); `ask_high_risk` sends writes above the level to the approval dock. Cascades with the connection. |
 | `agent_chats`, `agent_messages` | Query-tab agent threads | Cascade with the connection / chat. |
 | `app_settings` | Key-value settings | Theme, density, AI and MCP options, `install_id` (part of every envelope's AAD). |
 | `ssh_known_hosts` | Accepted SSH host keys | Key `(host, port)`. |

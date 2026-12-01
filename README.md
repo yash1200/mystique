@@ -5,7 +5,7 @@
 <h1 align="center">Mystique</h1>
 
 <p align="center">
-  A calm, fast desktop client for PostgreSQL, MySQL, SQLite and MongoDB.<br />
+  A fast desktop client for PostgreSQL, MySQL, SQLite and MongoDB.<br />
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@ Download the file for your system from the [latest release](https://github.com/y
 
 Builds are not signed by Apple or Microsoft yet, so the first launch needs one extra step.
 
-#### MacOS
+#### macOS
 
 Open the `.dmg` and drag Mystique to Applications. If macOS says it can't check the app, open **System Settings › Privacy & Security** and click **Open Anyway**.
 
@@ -89,7 +89,7 @@ Run the installer. If SmartScreen says "Windows protected your PC", click **More
 
 #### Linux
 
-Download the `deb` or `rpm` or `AppImage` and run the following commands according to the file:
+Download the `.deb`, `.rpm` or `.AppImage` and run the command for that file:
 
 ```bash
 sudo apt install ./Mystique_*_amd64.deb      # Debian, Ubuntu
@@ -101,7 +101,7 @@ On ARM64 the files end in `arm64.deb`, `aarch64.rpm` and `aarch64.AppImage`.
 
 ## Run it locally
 
-You need Node 22+, pnpm, Rust and the usual Tauri prerequisites for your OS.
+You need Node 22.17+, pnpm, Rust and the usual Tauri prerequisites for your OS.
 
 ```bash
 pnpm install

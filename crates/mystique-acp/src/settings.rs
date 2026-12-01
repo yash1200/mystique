@@ -7,10 +7,6 @@
 //! (`…KEY`, `…TOKEN`, `…SECRET`, `…PASSWORD`, …) is sealed in the vault as
 //! `ai:acp-env:<agent id>:<NAME>` and never sent back to the window.
 //! Removing an agent removes its secrets.
-//!
-//! Before the list there was one agent (`ai.acp.command`, …). It is moved
-//! into the list once, as the agent `custom`, whose secrets keep their old
-//! vault names (`ai:acp-env:<NAME>`), so the move never opens the vault.
 
 use std::path::{Path, PathBuf};
 

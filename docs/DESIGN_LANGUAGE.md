@@ -1,48 +1,45 @@
-# Mystique — Design Language (Code)
+# Mystique design language (code)
 
-> **Status:** Canonical implementation design system — **v1, "Quiet surfaces, loud data"**  
-> **Stack:** Tailwind CSS v4 · semantic tokens · Svelte 5  
-> **Product UX:** [`UI_UX_GUIDELINES.md`](./UI_UX_GUIDELINES.md)  
-> **Components:** [`COMPONENT_STRUCTURE.md`](./COMPONENT_STRUCTURE.md)
+> Status: canonical implementation design system, v1.  
+> Stack: Tailwind CSS v4, semantic tokens, Svelte 5.  
+> Product UX: [`UI_UX_GUIDELINES.md`](./UI_UX_GUIDELINES.md)  
+> Components: [`COMPONENT_STRUCTURE.md`](./COMPONENT_STRUCTURE.md)
 
-This document is the **code contract**. Every UI class must come from this language.  
-**Do not invent** random `text-[13px]`, `text-[#abc]`, or one-off spacing.
+This document is the code contract: every UI class comes from this language.
+Don't add one-off values such as `text-[13px]`, `text-[#abc]` or ad hoc spacing.
 
-Chrome stays neutral and recessive so connection colours, environment badges and
+Chrome stays neutral and recessive so connection colors, environment badges and
 query results carry the signal. Every theme is a neutral ramp crossed with one
 accent ramp, mapped onto the same semantic tokens.
 
 > Every screen is on v1. The pre-v1 names (`bg-panel`, `bg-elevated`,
-> `bg-input`, `accent-muted`, `success`, `--bg-app`, `--text-primary`…) are
-> gone; use only the names in §3.
-
----
+> `bg-input`, `accent-muted`, `success`, `--bg-app`, `--text-primary` and the
+> rest) are gone; use only the names in §3.
 
 ## 1. Principles
 
-1. **Tokens only** — Color, type, radius, shadow, control height come from the design language.
-2. **Semantic over raw** — Prefer `text-body text-fg-secondary` over `text-[13px] text-[#9aa6bd]`.
-3. **One theme map** — Light/dark swap CSS variables; components never pair `dark:` / `light:` colors.
-4. **Dense by default** — Body UI is 13px (`text-body`); use larger steps sparingly.
-5. **Primitives first** — Build screens from `#core/ui`; don’t restyle buttons per screen.
-6. **Amber means production.** Never use `warning` for decoration.
-7. **Data is mono.** Hosts, ports, keys, SQL and times are `font-mono` (tabular numbers).
+1. Color, type, radius, shadow and control height come from tokens.
+2. Prefer semantic classes: `text-body text-fg-secondary`, not `text-[13px] text-[#9aa6bd]`.
+3. Light and dark swap CSS variables, so components never pair `dark:` and `light:` colors.
+4. The UI is dense by default. Body text is 13px (`text-body`); use the larger steps sparingly.
+5. Build screens from the primitives (§10) and don't restyle buttons per screen.
+6. Amber means production. Never use `warning` for decoration.
+7. Data is mono. Hosts, ports, keys, SQL and times are `font-mono` (tabular numbers).
 
 ### Forbidden
 
 | Pattern | Why | Use instead |
 | ------- | --- | ----------- |
 | `text-[11px]`, `text-[13px]`, `text-[22px]` | Random type | `text-caption`, `text-body`, `text-display` |
-| `text-xs` / `text-sm` / `text-base` (default Tailwind names) | Ambiguous vs our scale | Semantic steps below |
+| `text-xs` / `text-sm` / `text-base` (default Tailwind names) | Ambiguous next to our scale | Semantic steps below |
 | `text-[#…]`, `bg-[#…]`, `border-[#…]` | Breaks theme | `text-fg`, `bg-surface`, … |
 | `dark:bg-…` for theme surfaces | Duplicates CSS | Semantic `bg-*` tokens |
 | Two classes for one property (`rounded-md` + `rounded-lg`) | `cn` does not merge; the winner is CSS order | A variant/size prop on the primitive |
 | Inline hex for chrome | Not theme-aware | Tokens only |
 | New font families in components | Brand drift | `font-sans` / `font-mono` |
 
-**Allowed exception:** dynamic connection identity via `--connection-color` + `conn-tile` / `conn-tint` / `bg-conn` (never for general chrome).
-
----
+One exception: connection identity may use `--connection-color` through
+`conn-tile`, `conn-tint` and `bg-conn`. Never use it for general chrome.
 
 ## 2. Theme architecture
 
@@ -59,24 +56,24 @@ app.css @theme      ← exposes Tailwind utilities (once) + design utilities
 Components          ← semantic classes only
 ```
 
+`tokens.css` lives at `src/lib/styles/tokens.css`; `app.css` is `src/app.css`.
+
 | Theme | Scheme (`data-theme`) | `data-palette` | Ramps |
 | ----- | --------------------- | -------------- | ----- |
-| **Night** | `dark` | — | Graphite × Mint |
-| **Abyss** | `dark` | `abyss` | Navy × Iris |
-| **Day** | `light` | — | Graphite × Mint (accent step 700 so white text passes 4.5:1) |
-| **Linen** | `light` | `linen` | Warm paper × Ember |
+| Night | `dark` | — | Graphite × Mint |
+| Abyss | `dark` | `abyss` | Navy × Iris |
+| Day | `light` | — | Graphite × Mint (accent step 700 so white text passes 4.5:1) |
+| Linen | `light` | `linen` | Warm paper × Ember |
 
-Settings › Appearance picks the **mode** (Light · Dark · System) and one theme
+Settings › Appearance picks the mode (Light, Dark or System) and one theme
 of each scheme (`appPrefs.darkTheme`, `appPrefs.lightTheme`); System swaps
 between the two picks with the OS. `data-theme` stays `dark | light`, so the
 `dark:` variant, the editor and syntax inks follow the scheme. `app.html`
 applies the saved theme before first paint.
 
 Adding a theme: a `[data-palette='…']` block in `tokens.css`, an entry in
-`app/themes.ts`, and its id in that scheme's type. Keep `--warn` on amber in
-every theme so PROD always reads as PROD.
-
----
+`src/lib/app/themes.ts`, and its id in that scheme's type. Keep `--warn` on
+amber in every theme so PROD always reads as PROD.
 
 ## 3. Color language
 
@@ -104,12 +101,12 @@ the editor and grids.
 | ----- | ----- | ---- |
 | `text-fg` | `--text` | Primary text |
 | `text-fg-secondary` | `--text-2` | Secondary text, labels |
-| `text-fg-muted` | `--text-3` | Tertiary, placeholders. **The 4.5:1 floor** — never lighter |
+| `text-fg-muted` | `--text-3` | Tertiary, placeholders. The 4.5:1 floor: no text is lighter |
 | `text-on-accent` | `--on-accent` | Text on solid accent (`text-fg-inverse` is the old name) |
 | `text-on-danger` | `--on-danger` | Text on solid danger |
 | `text-accent-text` | `--accent-text` | Accent as text, links, ok messages |
 
-### 3.3 Borders & focus
+### 3.3 Borders and focus
 
 | Class | Token | Role |
 | ----- | ----- | ---- |
@@ -124,7 +121,7 @@ the editor and grids.
 | Tone | Text | Soft fill | Meaning |
 | ---- | ---- | --------- | ------- |
 | accent | `text-accent-text` | `bg-accent-soft` | Connected, ok |
-| warning | `text-warning` | `bg-warn-soft` | **Production only**, caution |
+| warning | `text-warning` | `bg-warn-soft` | Production only, caution |
 | danger | `text-danger` | `bg-danger-soft` | Delete, errors |
 | info | `text-info` | `bg-info-soft` | Read-only, info |
 | violet | `text-violet` | `bg-violet-soft` | Staging |
@@ -132,34 +129,36 @@ the editor and grids.
 Badges (`Pill uppercase`) and banners (`Alert`) pair the soft fill with a 1px
 ring in the tone (`badge`, `ring-tint`; set `--tint` to override the ring).
 
-### 3.5 Connection colours (identity only)
+### 3.5 Connection colors (identity only)
 
-Twelve hues tuned to the same lightness (`model.ts` `CONNECTION_COLORS`, ids are
-stored): Rose, Coral, Amber, Lime, Green, Teal, Sky, Blue, Indigo, Violet,
-Magenta, Slate. Tints are mixed at runtime: `conn-tile` is 16% fill, 30% ring,
-text 72% toward `--text`, so it reads on every theme.
+Twelve hues tuned to the same lightness (`CONNECTION_COLORS` in
+`src/lib/features/connections/model.ts`; the ids are stored): Rose, Coral,
+Amber, Lime, Green, Teal, Sky, Blue, Indigo, Violet, Magenta, Slate. Coral and
+Sky keep the ids `orange` and `cyan`. Tints are mixed at runtime: `conn-tile`
+is 16% fill, 30% ring and text 72% toward `--text`, so it reads on every theme.
 
-**Never** use connection hues for primary buttons or general chrome.
+Never use connection hues for primary buttons or general chrome.
 
 ### 3.6 Syntax highlighting (`syntax.*`)
 
-CodeMirror and any code chrome use `--syntax-*` (both themes in `tokens.css`).
-Do not reuse `--accent` or connection hues for syntax.
+CodeMirror and any code chrome use `--syntax-*` (both schemes in `tokens.css`).
+Don't reuse `--accent` or connection hues for syntax.
 
 ### 3.7 Mascot
 
 `--fur`, `--ear`, `--muzzle`, `--ink`, `--mascot-tag`, `--mascot-tongue`, read by `Mascot` only.
 
----
-
 ## 4. Typography language
 
 ### 4.1 Families
 
+Both faces are bundled from `@fontsource-variable/geist` and
+`@fontsource-variable/geist-mono`.
+
 | Class | Use |
 | ----- | --- |
-| `font-sans` | **Geist** — UI chrome (default, `-0.006em`) |
-| `font-mono` | **Geist Mono** — data: hosts, ports, SQL, JSON, grid cells, marks (`-0.01em`, tabular numbers) |
+| `font-sans` | Geist: UI chrome (the default, tracking `-0.006em`) |
+| `font-mono` | Geist Mono: data such as hosts, ports, SQL, JSON, grid cells and marks (tracking `-0.01em`, tabular numbers) |
 
 ### 4.2 Size scale (closed set)
 
@@ -167,14 +166,14 @@ Do not reuse `--accent` or connection hues for syntax.
 | ----- | ----------- | --- |
 | `text-micro` | 10 / 12 | Tiny mono marks |
 | `text-caption` | 11 / 14 | Meta, mono sublines, shortcuts |
-| `label-caps` | 11 / 14 · 600 · +8% caps | Section titles, fact labels (utility, includes colour) |
+| `label-caps` | 11 / 14 · 600 · +8% caps | Section titles, fact labels (utility, includes color) |
 | `text-label` | 12 / 16 · 500 | Field labels, hints, secondary UI |
 | `text-data` | 12.5 / 20 | Mono data values |
-| `text-body` | 13 / 20 | **Default UI body**, inputs, buttons, list names |
+| `text-body` | 13 / 20 | Default UI body, inputs, buttons, list names |
 | `text-body-lg` | 14 / 21 | Card titles, sidebar brand, page descriptions |
 | `text-heading` | 15 / 22 · 600 | Dialog titles, section headings |
 | `text-title` | 20 / 28 · 600 | Minor page headings, empty states |
-| `text-display` | 28 / 32 · 600 · −2.5% | Page / connection titles |
+| `text-display` | 28 / 32 · 600 · −2.5% | Page and connection titles |
 
 ### 4.3 Weight scale (closed set)
 
@@ -193,8 +192,6 @@ Do not reuse `--accent` or connection hues for syntax.
 | Mono subline | `font-mono text-caption text-fg-muted` |
 | Mono value | `font-mono text-data text-fg` |
 
----
-
 ## 5. Spacing language
 
 4px rhythm, Tailwind spacing scale only: `0.5` 2 · `1` 4 · `1.5` 6 · `2` 8 · `3` 12 ·
@@ -204,15 +201,13 @@ Layout widths:
 
 | Class | Use |
 | ----- | --- |
-| `w-sidebar` | Left rail (`var(--sidebar-width)`) |
-| `max-w-panel-sm` | Empty states (~420px) |
-| `max-w-panel-md` | Forms (~720px) |
-| `max-w-panel-lg` | Detail (~880px) |
+| `w-sidebar` | `var(--sidebar-width)`: 17.5rem compact, 19rem comfortable. No component uses it yet; the home sidebar is a `Resizable` (200–420px, default 280px) |
+| `max-w-panel-sm` | Empty states (420px) |
+| `max-w-panel-md` | Forms (720px) |
+| `max-w-panel-lg` | Detail (880px) |
 | `max-w-panel-xl` | Home connection detail (980px) |
-| `max-w-prose-ui` | Descriptions (~52ch) |
+| `max-w-prose-ui` | Descriptions (52ch) |
 | `h-modal`, `max-h-modal-sm · md · lg` | Dialog heights |
-
----
 
 ## 6. Radius language
 
@@ -225,11 +220,12 @@ Layout widths:
 | `rounded-xl` | 16px | Modals, the hero connection tile |
 | `rounded-full` | pill | Switches, swatches, status dots |
 
----
-
 ## 7. Elevation
 
-Depth by light, not by colour.
+Each level up sits on `bg-raised` and casts a larger shadow, and the e2 and e3
+shadows add a 1px hairline ring. In the dark themes `--raised` is one step
+lighter than `--surface`; in the light themes the two match, so the shadow
+alone carries the depth.
 
 | Level | Classes | Use |
 | ----- | ------- | --- |
@@ -238,22 +234,18 @@ Depth by light, not by colour.
 | e2 popover | `bg-raised shadow-md` (`--shadow-2`) | Menus, selects, bubbles |
 | e3 modal | `bg-raised shadow-lg` (`--shadow-3`) + `bg-scrim` | Dialogs, toasts |
 
----
-
 ## 8. Control sizes
 
 | Class | Height | Use |
 | ----- | ------ | --- |
 | `h-control-sm` / `size-control-sm` | 28px | Small buttons, icon buttons |
-| `h-control` / `size-control` | 32px | **Default** buttons |
-| `h-field` | 36px | **Default** inputs, selects, password fields |
+| `h-control` / `size-control` | 32px | Default buttons |
+| `h-field` | 36px | Default inputs, selects, password fields |
 | `h-control-lg` / `size-control-lg` | 40px | The one hero action (Connect) |
 | `h-topbar` | 52px | Sidebar header, page bar |
 | `h-statusbar` | 34px | Workspace status footers |
 
 Hit targets ≥ 28px. Input padding `px-3`; icon insets via `Input inset`.
-
----
 
 ## 9. Motion
 
@@ -265,21 +257,25 @@ Hit targets ≥ 28px. Input padding `px-3`; icon insets via `Input inset`.
 | `--duration-spring` | 420ms | Switches, swatches, the dog |
 | `ease-standard` | `cubic-bezier(.2,0,0,1)` | Default |
 | `ease-emphasized` | `cubic-bezier(.05,.7,.1,1)` | Large surfaces |
-| `ease-spring` | `cubic-bezier(.34,1.56,.64,1)` | **Only** things the user flips |
+| `ease-spring` | `cubic-bezier(.34,1.56,.64,1)` | Only things the user flips |
 
 | Utility / helper | Use |
 | ---------------- | --- |
 | `animate-rise` | Enter: 6px rise + fade |
 | `stagger` | Children rise 40ms apart (page sections) |
 | `dot-live` | Live connection halo |
-| `overlayFade` / `modalPanel` / `popover` / `toastSlide` / `fadeRise` | Svelte `transition:` enter/exit |
+| `overlayFade` / `modalPanel` / `popover` / `toastSlide` / `fadeRise` | Svelte `transition:` enter/exit from `#core/util`. Durations come from `DURATION` in `motion.ts`: modal 250ms, popover and `fadeRise` 200ms, toast 400ms |
 
 Animate `transform` and `opacity`. Press = `scale(.97)` (icon buttons `.92`).
 All motion respects `prefers-reduced-motion`.
 
----
-
 ## 10. Component recipes (use primitives)
+
+Primitives come from `#core/ui` (`src/lib/core/ui`). Three live with their
+feature instead: `ConnectionTile` and `EngineBadge` come from
+`#features/connections` (`src/lib/features/connections/ui`), and toasts come
+from `#features/toast`, where `showToast` queues one and `ToastContext`
+(mounted once in `+layout.svelte`) renders each as `Toast`.
 
 | Need | Primitive | Notes |
 | ---- | --------- | ----- |
@@ -290,63 +286,53 @@ All motion respects `prefers-reduced-motion`.
 | Status | `StatusDot` + `Pill` | `Pill uppercase` tones: warning PROD · violet Staging · neutral Local · info RO; `compact` in list rows |
 | Banner | `Alert` | Soft tone + ring + glyph; `banner` for page-level notices |
 | Busy | `Spinner` | `size`: xs (inline text) · sm · md |
-| Engine mark | `EngineBadge` | Mono mark |
-| Connection identity | `ConnectionTile` (connections) | Engine mark in the connection colour; sm 28 · lg 56 |
+| Engine mark | `EngineBadge` (`#features/connections`) | Mono mark |
+| Connection identity | `ConnectionTile` (`#features/connections`) | Engine mark in the connection color; `size`: sm 28 · md 36 · lg 40 · xl 56 |
 | Mascot | `Mascot` | `mood`: idle · alert (PROD in view) · happy (test passed, petted) · sleep · tilt; `zoom`, `playful` |
-| Toast | `Toast` | `bg-raised shadow-lg`, tone glyph |
+| Toast | `showToast` (`#features/toast`) | `bg-raised shadow-lg`, tone glyph |
 | Empty | `EmptyState` | `text-title` + body + next action |
 | Modal | `Modal` | `layout`: inset · chrome · bare. Custom headers pass `labelledby` |
 | Shortcut | `kbd` / `Kbd` | 20px mono chip with a 2px bottom border |
 
-**Variants customize look; `class` only for layout** (`w-full`, `col-span-full`, `mt-3`).
-
----
+Variants set the look; pass `class` only for layout (`w-full`, `col-span-full`, `mt-3`).
 
 ## 11. Z-index scale
 
 `z-10` sticky bars and corner decor · `z-20` the page bar · `z-50` menus, toasts, dialogs.
 
----
-
 ## 12. Layout shells
 
 | Region | Classes (reference) |
 | ------ | ------------------- |
-| App root | `flex h-screen w-screen overflow-hidden bg-app` |
-| Sidebar | `flex h-full flex-col border-r border-line bg-side` |
-| Page bar | `sticky top-0 h-topbar border-b border-line bg-app-blur` (breadcrumb) |
+| App root | `flex h-screen flex-col` in `+layout.svelte` (title bar above the page) |
+| Page | `flex h-full w-full overflow-hidden bg-app` |
+| Sidebar | `Resizable` with `h-full border-r border-line bg-side`, holding a `flex h-full flex-col` |
+| Page bar | `sticky top-0 z-20 h-topbar border-b border-line bg-app-blur` (breadcrumb) |
 | Content | centered column, `max-w-panel-*`, sections in `stagger` |
-
----
 
 ## 13. Atmosphere
 
-Quiet surfaces: no grain, no gradient washes; the canvas is plain `bg-app`. Personality lives in the mascot and its small, skippable easter eggs
-(logo zoomies, treat search, the corner peek), never in the way of work.
-
----
+The canvas is plain `bg-app`, with no grain and no gradient washes. The mascot
+carries the personality, along with a few small, skippable easter eggs: logo
+zoomies, the treat search and the corner peek.
 
 ## 14. Accessibility
 
 - Focus: `:focus-visible` draws a 2px `--ring` outline; fields use `focus-field`
 - Contrast: body text ≥ 4.5:1 on every theme; `text-fg-muted` is the floor
 - Hit targets ≥ 28px
-- Status is always text or a glyph plus colour
+- Status is always text or a glyph plus color
 - Icon-only buttons carry `aria-label` (`IconButton label`)
 - Selection: chrome is `user-select: none`; data values opt back in with `select-text`
 
----
+## 15. PR and review checklist
 
-## 15. PR / review checklist
-
-- [ ] No arbitrary font sizes or hex colours in components
+- [ ] No arbitrary font sizes or hex colors in components
 - [ ] Type uses the §4.2 scale only
-- [ ] Colours from §3; amber only for production
+- [ ] Colors from §3; amber only for production
 - [ ] Controls use `h-control*` / `h-field`
-- [ ] Night **and** Day checked
+- [ ] Night and Day both checked
 - [ ] New patterns added to this doc
-
----
 
 ## 16. Extending the language
 
@@ -355,9 +341,9 @@ Quiet surfaces: no grain, no gradient washes; the canvas is plain `bg-app`. Pers
 3. Map it in `app.css` `@theme inline`.
 4. Use it in primitives first.
 
----
-
 ## 17. Quick reference card
+
+Anything not on this card needs a token added first (§16).
 
 ```txt
 Type:     text-micro | text-caption | label-caps | text-label | text-data | text-body | text-body-lg | text-heading | text-title | text-display
@@ -371,7 +357,3 @@ Shadow:   shadow-sm (e1) | shadow-md (e2) | shadow-lg (e3)
 Font:     font-sans (Geist) | font-mono (Geist Mono)
 Accent:   mint #3ecf9b (Night) / #087f56 (Day) — never a connection hue
 ```
-
----
-
-*If it’s not on this card, don’t ship it — extend the language first.*

@@ -1,9 +1,9 @@
 # Plugin conformance kit
 
 Every engine plugin runs one shared suite against a real server, or against a
-temp file for SQLite. The suite checks the plugin contract that the rest of
-Mystique relies on, not engine features. It answers one question: when a
-plugin says it can do something, does it do it the way the app expects?
+temp file for SQLite. The suite checks the plugin contract the rest of
+Mystique relies on: when a plugin reports a capability, the capability works
+the way the app expects. It does not test engine features.
 
 Code: `crates/mystique-conformance` (the kit, a dev-dependency only, never
 shipped), `crates/plugins/*/tests/conformance.rs` (one suite per plugin), and
@@ -69,11 +69,11 @@ is listed under its kind, and that its definition can be opened.
 
 ### Known gaps
 
-- **MongoDB:** `pinned_transaction` is skipped, because the kit plans
+- MongoDB: `pinned_transaction` is skipped, because the kit plans
   transactions as SQL batches. Mongo transactions are covered by
   `crates/plugins/mystique-plugin-mongodb/tests/pinned.rs`, which needs a
   replica set and isn't in the `live` job.
-- **Older live tests:** the plugins' earlier `#[ignore]`d tests (for example
+- Older live tests: the plugins' earlier `#[ignore]`d tests (for example
   Mongo's `tests/connect.rs` and `tests/pinned.rs`) hard-code a local server.
   They aren't in the `live` job until they read `MYSTIQUE_*` variables like the
   conformance suites do.

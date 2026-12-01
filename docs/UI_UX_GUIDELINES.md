@@ -1,13 +1,14 @@
-# Mystique — UI / UX Guidelines
+# Mystique UI and UX guidelines
 
-> **Status:** Canonical product UX (follow before implementing UI)  
-> **Code design language (Tailwind tokens):** [`DESIGN_LANGUAGE.md`](./DESIGN_LANGUAGE.md)  
-> **Components:** [`COMPONENT_STRUCTURE.md`](./COMPONENT_STRUCTURE.md)  
-> **Date:** 2026-08-09
+> Status: canonical product UX. Read it before implementing UI.  
+> Code design language (tokens, type, radii, motion, palette): [`DESIGN_LANGUAGE.md`](./DESIGN_LANGUAGE.md)  
+> Components: [`COMPONENT_STRUCTURE.md`](./COMPONENT_STRUCTURE.md)  
+> Updated: 2026-12-01
 
-These rules define how Mystique looks and behaves. Every screen, component, and interaction should pass this checklist. When in doubt: **clarity under density, calm chrome, loud data.**
-
----
+These rules define how Mystique looks and behaves, and every screen, component
+and interaction should pass them. Values (colors, type sizes, radii, shadows,
+motion) live in `DESIGN_LANGUAGE.md`; this document links to it instead of
+repeating them.
 
 ## 1. Design philosophy
 
@@ -15,557 +16,383 @@ These rules define how Mystique looks and behaves. Every screen, component, and 
 
 | Attribute | Direction |
 | --------- | --------- |
-| Tone | Laboratory notebook: warm ink, precise, a little analog. Not a marketing site. |
-| Metaphor | **Mystique** — a lens on data. Chrome is the instrument; the engine is the specimen. |
-| Density | Information-dense by default, with optional Comfortable density. |
-| Motion | Subtle and functional. Grain is static. No decorative parallax. |
-| Differentiation | Warm dual theme, jade **signal** accent, connection **color identity**, dual-paradigm views. Not Inter, not purple gradients. |
+| Tone | Precise and plain. Chrome stays quiet so the data reads first. |
+| Density | Information-dense by default, with an optional Comfortable density. |
+| Motion | Short and functional. No decorative parallax. |
+| Differentiation | Four themes on neutral chrome, one app accent, a user-chosen color per connection, and the same views across relational and document engines. |
 
 ### 1.2 Core principles
 
-1. **Data first, chrome second** — UI chrome stays quiet; grids, JSON, and SQL get contrast and focus.
-2. **Orientation always** — User always knows *which connection*, *which object*, *which tab* they are in (name + color + engine icon).
-3. **Predictable structure** — Same shell across engines; only the content region morphs (Mystique principle).
-4. **Keyboard-native** — Every primary action has a shortcut; mouse is optional for power users.
-5. **Safe by default** — Destructive actions require confirmation; write previews where possible; production connections get stronger visual caution.
-6. **Accessible dual theme** — Light and dark are first-class, not an afterthought skin.
-7. **Connection color is identity** — Each connection has a user-chosen accent used consistently in tabs, tree, and status.
+1. Data comes first. Chrome stays quiet; grids, JSON and SQL get the contrast and focus.
+2. The user always knows which connection, object and tab they are in, from the name, the connection color and the engine mark.
+3. Every engine gets the same shell. Only the content region changes.
+4. Every primary action has a keyboard shortcut, so power users can leave the mouse alone.
+5. Destructive actions need confirmation, writes show a preview where possible, and production connections get stronger visual caution.
+6. Light and dark themes get the same care and meet the same contrast rules.
+7. Each connection has a user-chosen color, used the same way wherever that connection appears.
 
 ### 1.3 Anti-patterns (do not)
 
-- Generic “AI SaaS” look: Inter-everywhere, purple-on-white gradients, glassmorphism for its own sake.
+- The generic "AI SaaS" look: Inter everywhere, purple-on-white gradients, glassmorphism for its own sake.
 - Rainbow UI unrelated to connection colors (reserve hue for identity and status).
 - Modal dialogs for routine browsing (prefer panels, tabs, inline).
-- Fake “capabilities preview” chips that are not live plugin data.
+- Fake "capabilities preview" chips that are not live plugin data.
 - Hidden critical status (connection dead, query running, uncommitted edits).
 - Different layout systems per engine that retrain the user from scratch.
 
----
+## 2. Themes
 
-## 2. Theme system
-
-### 2.1 Theme modes
+### 2.1 Modes and themes
 
 | Mode | Behavior |
 | ---- | -------- |
-| **Light** | Explicit light palette. |
-| **Dark** | Explicit dark palette (default for first launch is fine for a DB tool). |
-| **System** | Follow OS `prefers-color-scheme`; update live when OS changes. |
+| Light | Shows the user's light theme. |
+| Dark | Shows the user's dark theme. The default on first launch. |
+| System | Follows the OS `prefers-color-scheme` and switches live when the OS changes. |
 
-**Storage:** Persist user choice in app settings (`theme: "light" | "dark" | "system"`).
+The user also picks one dark theme (Night or Abyss) and one light theme (Day or
+Linen). [`DESIGN_LANGUAGE.md` §2](./DESIGN_LANGUAGE.md#2-theme-architecture)
+lists the themes and how they map onto `data-theme` and `data-palette`.
 
-**Application:** Set `data-theme="light" | "dark"` on `<html>` (resolve `system` before applying). All colors come from CSS variables—never hard-code hex in components except in the token file.
+Storage: `appPrefs` (`src/lib/app/prefs.svelte.ts`) keeps `theme`
+(`'light' | 'dark' | 'system'`), `darkTheme` and `lightTheme` in localStorage.
 
-### 2.2 Theme structure
+Application: `appPrefs.apply()` sets `data-theme` to the resolved `light` or
+`dark`, sets `data-palette` for Abyss or Linen (Night and Day carry none), and
+sets `data-density`. `app.html` does the same inline before first paint, and
+`+layout.svelte` calls `appPrefs.apply()` and `appPrefs.watchSystemTheme()` on
+mount. All colors come from CSS variables; components never hard-code hex.
 
-Themes are **semantic tokens**, not raw brand colors. Components only use tokens like `--bg`, `--text`, `--line` (see `docs/DESIGN_LANGUAGE.md`).
+### 2.2 Tokens and contrast
 
-```
-tokens
-├── primitive/     # raw scales (neutral, accent base, status)
-├── semantic/      # bg, text, border, interactive, status
-└── component/     # tab, grid, editor, sidebar (optional aliases)
-```
+Semantic tokens, their values per theme and the contrast floors are in
+[`DESIGN_LANGUAGE.md` §3](./DESIGN_LANGUAGE.md#3-color-language). Product rules
+on top of them:
 
-### 2.3 Semantic color roles
+- Body text on its background meets WCAG AA (4.5:1 for normal text).
+- Muted text (`text-fg-muted`) is the 4.5:1 floor too; nothing lighter carries text.
+- Focus rings are at least 2px with 3:1 contrast against the adjacent background.
+- Grid selection and connection tints must not drop cell text below AA. Use tinted backgrounds at low alpha and leave the text color alone.
+- Syntax highlighting stays legible in both schemes (separate `--syntax-*` sets).
 
-| Token role | Purpose |
-| ---------- | ------- |
-| `bg.app` | Deepest app background |
-| `bg.panel` | Sidebar, secondary surfaces |
-| `bg.elevated` | Tabs, popovers, dropdowns |
-| `bg.input` | Inputs, editors gutter-adjacent |
-| `bg.hover` | Row / tree / tab hover |
-| `bg.active` | Selected row / active tree node |
-| `bg.selected` | Multi-select / focused grid row |
-| `border.subtle` | Dividers, grid lines |
-| `border.strong` | Focused panels, modals |
-| `border.focus` | Keyboard focus ring (high contrast) |
-| `text.primary` | Titles, primary labels |
-| `text.secondary` | Meta, timestamps, types |
-| `text.muted` | Placeholders, disabled |
-| `text.inverse` | Text on solid accent buttons |
-| `accent.*` | App-level accent (not connection color) for primary buttons, links |
-| `status.success / warning / danger / info` | Query ok, slow, error, running |
-| `syntax.*` | Code highlighting (SQL/JSON) — theme-aware |
+### 2.3 Surfaces and elevation
 
-### 2.4 Recommended primitive palettes
+See [`DESIGN_LANGUAGE.md` §7](./DESIGN_LANGUAGE.md#7-elevation). Prefer 1px
+borders and restrained shadows; avoid heavy skeuomorphism.
 
-Use a **warm ink / warm paper** base (olive-black and cream, not blue-gray) so jade signal and connection hues stay distinct.
+### 2.4 Appearance settings
 
-#### Dark (default reference)
-
-| Role | Value | Notes |
-| ---- | ----- | ----- |
-| `bg.app` | `#131210` | Warm near-black |
-| `bg.panel` | `#1b1a17` | Sidebar |
-| `bg.elevated` | `#24221e` | Cards, menus |
-| `bg.input` | `#151410` | Inputs / editor |
-| `border.subtle` | `#34312b` | |
-| `text.primary` | `#f0ebe3` | Ivory |
-| `text.secondary` | `#b4ab9d` | |
-| `text.muted` | `#7d766a` | |
-| `accent` | `#2fbf96` | Jade signal (not connection teal) |
-| `status.danger` | `#e35d5d` | |
-| `status.success` | `#5ecf8a` | |
-| `status.warning` | `#e0b04a` | |
-| `status.info` | `#4aa8d8` | Cerulean — distinct from jade |
-
-#### Light
-
-| Role | Value | Notes |
-| ---- | ----- | ----- |
-| `bg.app` | `#efeae1` | Warm paper canvas |
-| `bg.panel` | `#f7f3eb` | Sidebar |
-| `bg.elevated` | `#fffdf8` | Cards, menus |
-| `bg.input` | `#ebe6dc` | |
-| `border.subtle` | `#d8d0c2` | |
-| `text.primary` | `#1c1914` | Ink |
-| `text.secondary` | `#534c42` | |
-| `text.muted` | `#6f685c` | AA-safe on paper |
-| `accent` | `#0e7a60` | Deeper jade for AA on cream |
-| `status.danger` | `#c4333a` | |
-| `status.success` | `#1e8a4c` | |
-| `status.warning` | `#9a7208` | |
-| `status.info` | `#176a96` | |
-
-Exact hex may be refined in implementation; **token names and contrast rules are binding**.
-
-### 2.5 Contrast requirements
-
-- Body text on background: **WCAG AA** minimum (4.5:1 for normal text).
-- Muted text: still readable for secondary labels; if it fails AA, use only for decorative chrome.
-- Focus rings: 2px+ and contrast ≥ 3:1 against adjacent background.
-- Grid selection + connection tint must not reduce cell text below AA—use **tinted backgrounds at low alpha**, not recolored text.
-- Syntax highlighting must remain legible in both themes (separate `syntax.*` sets).
-
-### 2.6 Surfaces & elevation
-
-| Level | Dark | Light |
-| ----- | ---- | ----- |
-| 0 App | Flat `bg.app` | Flat `bg.app` |
-| 1 Panel | Border only | Border + very soft shadow |
-| 2 Popover / modal | Border + shadow | Border + medium shadow |
-| 3 Toast | Elevated + status accent bar | Same |
-
-Avoid heavy skeuomorphism. Prefer **1px borders** and restrained shadows.
-
-### 2.7 Theme toggle UX
-
-- Location: **Settings** (`SettingsModal`) — home sidebar footer **and** workspace sessions-rail footer. Not a home titlebar.
-- Settings also expose **density** (compact / comfortable), **UI scale**, and **Open row details on click** (default on; off = Show details in the row menu). Home always opens on **New connection**; pick a saved connection from the sidebar.
-- Persistence: `src/lib/stores/app-prefs.svelte.ts` (localStorage). Applied at boot in `+layout.svelte` via `appPrefs.apply()`.
-- Icons: sun / moon / monitor (system).
-- Switching themes must **not** remount the whole workspace (preserve tabs, scroll, selection). CodeMirror reconfigures via `data-theme` observer.
-- Connection colors remain the same hue in both themes; only **alpha / surface mix** changes (see §3).
-- `accent` (primary CTA) and `status.info` (running / info) are **different hues**.
-
----
+- Settings (`SettingsModal`) opens from the home sidebar footer, the workspace session rail footer, or ⌘/Ctrl+,. There is no theme control in the title bar.
+- Appearance has the mode (Light, Dark, System), a card per theme for each scheme the mode can show, and UI scale (100%, 110%, 125%, 150%; ⌘/Ctrl + and − work anywhere, ⌘/Ctrl 0 resets).
+- Workspace settings hold density, "Open on row click" (off by default: a row click selects and the row inspector opens on demand), the default query timeout, "Open tables on single click" (on by default on macOS, off elsewhere) and "Review before saving".
+- Home always opens on New connection; the user picks a saved connection from the sidebar.
+- Switching themes must not remount the workspace (keep tabs, scroll and selection). CodeMirror reconfigures from `appPrefs.resolvedTheme`.
+- A connection's hue is the same in every theme; only the tint mix changes (§3).
+- The app accent (primary actions) and `info` (running, info) are different hues.
 
 ## 3. Connection colors (identity system)
 
-Users run many databases at once. Color is how they tell **prod Postgres** from **local Mongo** at a glance.
+Users run many databases at once. Color is how they tell prod Postgres from
+local Mongo at a glance.
 
 ### 3.1 Rules
 
-1. Every connection has a **`colorId`** (or custom hex) chosen at create/edit time.
-2. That color appears in **all** surfaces tied to that connection:
-   - Connection list row indicator
-   - Connection tab leading stripe / dot
-   - Workspace tab secondary accent (thin bar or left edge)
-   - Active sidebar header strip when that connection is focused
-   - Optional status-bar connection chip
-3. Color is **user-controlled**, not forced by engine type (engine has its own icon).
-4. Default assignment: cycle the palette when creating connections so two new ones are not the same.
-5. User may change color later; update all open chrome immediately.
-6. **Production** flag (optional connection property) adds a persistent warning treatment (amber badge / “PROD” pill)—independent of color.
+1. Every connection has a `colorId` from the preset palette, chosen in the connection form when creating or editing it. There is no custom hex; an unknown id falls back to Slate.
+2. New connections start on Teal (`emptyDraft` in `src/lib/engines/registry.ts`).
+3. The color is the user's choice and is not tied to the engine type; the engine has its own mark.
+4. The user may change the color later, and open chrome should follow.
+5. Environment is a separate field (Local, Staging, Production). Production adds the amber PROD badge everywhere, independent of the color.
 
 ### 3.2 Preset palette
 
-Provide a curated set of **12 distinct hues** that remain distinguishable in both themes and from status colors (red/green reserved somewhat for status—connection red is allowed but use a different shade).
+Twelve presets. Names, ids and tint rules are in
+[`DESIGN_LANGUAGE.md` §3.5](./DESIGN_LANGUAGE.md#35-connection-colors-identity-only);
+the hex values are `CONNECTION_COLORS` in `src/lib/features/connections/model.ts`.
 
-| ID | Name | Hue (approx.) | Hex reference | Use suggestion |
-| -- | ---- | ------------- | ------------- | -------------- |
-| `rose` | Rose | 350° | `#e86a7a` | |
-| `orange` | Orange | 25° | `#e8956a` | |
-| `amber` | Amber | 40° | `#e6b84d` | Avoid for prod badge conflict if possible |
-| `lime` | Lime | 85° | `#a8d46a` | |
-| `green` | Green | 145° | `#5ecf8e` | |
-| `teal` | Teal | 175° | `#4ecdc4` | |
-| `cyan` | Cyan | 195° | `#4eb8e8` | |
-| `blue` | Blue | 215° | `#5a8ee8` | Distinct from jade app accent |
-| `indigo` | Indigo | 245° | `#7b7ef0` | |
-| `violet` | Violet | 270° | `#9b6de8` | |
-| `magenta` | Magenta | 300° | `#d46ad8` | |
-| `slate` | Slate | 220° | `#8b95a8` | Neutral / unlabeled |
+### 3.3 How color is applied
 
-**Custom color:** Advanced option — any hex; validate contrast for indicator-on-panel (dot may sit on dark/light panel).
-
-### 3.3 How color is applied (recipes)
-
-Never flood the entire UI with the connection hue. Use **accents**:
+Never flood the UI with the connection hue. It appears as small accents:
 
 | Element | Treatment |
 | ------- | --------- |
-| Connection tab (inactive) | 3–4px left stripe or 8px circle in connection color |
-| Connection tab (active) | Stripe + soft background tint `color-mix(in srgb, var(--conn) 12%, var(--raised))` |
-| Workspace tab | 2px top micro-stripe in parent connection color (`bg-conn`); stronger when active |
-| Sessions rail | `conn-tile` monogram (name initial); the active one gets `conn-ring` and an edge stripe; the dog pricks its ears on PROD; right-click for refresh / disconnect |
-| Workspace shell | `--connection-color` scoped on the workspace root; `data-env="production"` when applicable |
-| Sidebar tree root | Small color chip beside connection name |
-| Query running indicator | Spinner uses connection color |
-| Window / title subtitle | Optional: colored bullet before connection name |
+| Session rail | A `conn-tile` with the connection's initial. The active one adds `conn-ring` and a 3px edge stripe. Right-click for Show info, Refresh catalog, New query, Server metrics (where supported), Copy connection URL and Disconnect. The dog at the top of the rail pricks its ears while a production connection is active. |
+| Workspace tab | A 2px top stripe (`bg-conn`) on the active tab |
+| Side pane footer | `conn-tint` fill, a 3px `bg-conn` stripe and the connection name |
+| Workspace shell | `--connection-color` on the workspace root; `data-env` set to the environment |
+| Home list, connection detail, connection pickers | `ConnectionTile`: the engine mark in the connection color |
+| Quick Open | A color dot on each connection's group; `ConnectionTile` on connection rows |
 
-**CSS pattern:**
+The `conn-*` utilities in `src/app.css` (`conn-tile`, `conn-tint`, `conn-ring`,
+`bg-conn`) all read `--connection-color`. `WorkspaceShell` sets it on the
+workspace root for the active connection, so nested tabs inherit the identity
+without passing styles down as props.
 
-```css
-:root {
-  /* set per active connection context on a subtree */
-  --connection-color: #3ec9c0;
-  --connection-tint: color-mix(in srgb, var(--connection-color) 14%, transparent);
-  --connection-tint-strong: color-mix(in srgb, var(--connection-color) 22%, transparent);
-}
+### 3.4 Color picker
 
-[data-theme="light"] {
-  /* slightly stronger tint on light surfaces if needed */
-  --connection-tint: color-mix(in srgb, var(--connection-color) 10%, transparent);
-}
-```
+The connection form has a "Connection color" field (`ColorSwatchGroup`): a
+radio group of round swatches, one per preset.
 
-Scope `--connection-color` on the **workspace subtree** for the active connection so nested tabs inherit identity without prop-drilling styles.
-
-### 3.4 Color picker UI
-
-**Placement:** Connection form (create + edit) — required field with default.
-
-**Control design:**
-
-```
-Label: Color
-[●][●][●][●][●][●]  ← preset swatches, selected = ring + check
-[●][●][●][●][●][●]
-[ Custom… ]          ← opens native or compact hex picker
-```
-
-- Selected swatch: 2px focus ring using `border.focus` + white/black inner tick.
-- Keyboard: arrow keys move between swatches; Enter selects.
-- Show live preview: fake mini-tab with name + stripe while editing.
-- Accessibility: each swatch `aria-label` is the color name, not only “color 3”.
+- The selected swatch shows a check and a 2px ring in its own color, separated from the swatch by a 2px gap.
+- Arrow keys move between swatches (native radio behavior).
+- Each swatch's accessible name and tooltip is the color name.
 
 ### 3.5 Disambiguation when colors collide
 
-If two connections share a color:
+Two connections may share a color. The name and engine mark still tell them
+apart, and Mystique never recolors a connection without the user.
 
-- Still distinguish by **name + engine icon**.
-- Optional: warn “Another connection uses this color” (non-blocking).
-- Do not auto-recolor without consent.
-
-### 3.6 Engine icons vs connection color
+### 3.6 Engine marks vs connection color
 
 | Signal | Encodes |
 | ------ | ------- |
-| Engine icon (Postgres elephant-style mark, Mongo leaf, etc.) | **Technology** |
-| Connection color | **Environment / user meaning** (prod, staging, personal…) |
+| Engine mark (a short mono mark such as Pg, My, Mo) | Technology |
+| Connection color | Environment or user meaning (prod, staging, personal) |
 | Name | Human label |
 
 Never rely on color alone for engine type.
 
----
-
 ## 4. Typography
 
-### 4.1 Font stack
+Families, the size scale and weights are in
+[`DESIGN_LANGUAGE.md` §4](./DESIGN_LANGUAGE.md#4-typography-language).
 
-Desktop tool → prioritize **legibility and OS harmony**, with a slightly distinctive UI face.
+- Tab and tree labels are a single line with an ellipsis; the full name goes in the tooltip.
+- Don't bold entire sidebars. Weight marks hierarchy only for active items and section headers.
+- SQL keyword styling belongs to the editor theme, not global bold.
 
-| Role | Font | Fallback |
-| ---- | ---- | -------- |
-| UI (labels, tabs, tree) | **Instrument Sans** | `ui-sans-serif, system-ui, sans-serif` |
-| Code / SQL / JSON / grid cells | **IBM Plex Mono** | `ui-monospace, SFMono-Regular, Menlo, monospace` |
-| Numerics in grids | Same mono; consider `font-variant-numeric: tabular-nums` | |
+## 5. Layout and chrome
 
-Bundle woff2 subsets or use system mono if package size is critical; prefer one family family-pair (Plex Sans + Plex Mono) for cohesion.
+### 5.1 App shell
 
-**Avoid:** Inter as the “default AI UI” signature; comic / display / script fonts.
+The window draws its own title bar (`TitleBar`, window decorations off). On
+macOS the title bar is an overlay beside the native traffic lights; on Windows
+and Linux it also carries the app menu and window buttons. Below it sits the
+home page or the workspace.
 
-### 4.2 Scale
+| Region | Size | Behavior |
+| ------ | ---- | -------- |
+| Home connection list | 280px default, 200–420px | Resizable; width persists |
+| Session rail (workspace) | 48px | One tile per open connection; ⌘/Ctrl+B toggles it |
+| Side pane (workspace) | 240px default, 180–480px | Explorer, saved queries or history, with the connection footer; resizable; width persists |
+| Workspace tab bar | — | Scrolls horizontally on overflow; no wrap |
+| Main pane | flex | Query tabs: editor above results. Table tabs: the grid |
+| Agent chat pane | 320px default, 280–720px | Query tabs only; starts closed each session; width persists |
+| Status bar | 34px (`h-statusbar`) | Row range · pager · actions (`StatusBar`) |
 
-| Token | Size | Weight | Use |
-| ----- | ---- | ------ | --- |
-| `text.xs` | 11px | 400/500 | Badges, grid headers (dense), shortcuts |
-| `text.sm` | 12px | 400/500 | Tree nodes, secondary labels, tabs |
-| `text.md` | 13px | 400 | Body UI default |
-| `text.lg` | 14–15px | 500/600 | Section titles, modal titles |
-| `text.xl` | 18px | 600 | Rare (empty states, onboarding) |
-| `code.sm` | 12px | 400 | Editor default, JSON |
-| `code.md` | 13px | 400 | Comfortable editor |
-
-Line-height: UI ~1.35–1.45; code ~1.5.
-
-### 4.3 Rules
-
-- Tab labels and tree labels: **single line + ellipsis**; full name in tooltip.
-- Do not bold entire sidebars—weight creates hierarchy only for active/section headers.
-- SQL keywords styling is editor-theme responsibility, not global bold.
-
----
-
-## 5. Layout & chrome
-
-### 5.1 App shell (fixed regions)
-
-```
-┌────────────────────────────────────────────────────────────────┐
-│ Title bar / traffic lights (native) + optional drag region     │
-├──────┬─────────────────────────────────────────────────────────┤
-│      │ Connection tabs                                          │
-│ Side ├─────────────────────────────────────────────────────────┤
-│ bar  │ Workspace tabs (tables, queries, column views…)          │
-│      ├──────────────────┬──────────────────────────────────────┤
-│ Conn │ Object tree      │ Main: editor + results / grid / JSON  │
-│ list │ (per connection) │                                       │
-│ +    │                  │                                       │
-│ objs │                  │                                       │
-│      │                  ├──────────────────────────────────────┤
-│      │                  │ Status bar                            │
-└──────┴──────────────────┴──────────────────────────────────────┘
-```
-
-| Region | Width / height | Behavior |
-| ------ | -------------- | -------- |
-| Sidebar (connection list) | 200–240px default; collapsible to icons | Resizable; remember width |
-| Object tree | 220–280px default | Resizable; independent scroll |
-| Connection tab bar | ~36px | Horizontal scroll if overflow; no wrap |
-| Workspace tab bar | ~32px | Same |
-| Status bar | 34px min (`min-h-statusbar`) | Row range · pager · actions (`StatusBar`) |
-| Main pane | flex | Split editor/results vertically (resizable) |
-
-Minimum window: **1024×640**. Ideal: **1440×900+**.
+Minimum window: 1024×640. Default: 1440×900.
 
 ### 5.2 Split panes
 
-- Vertical split: editor (top) / results (bottom); default ~40/60.
-- Collapse editor when browsing table data only; collapse results when writing long SQL (user toggle).
-- Double-click sash resets to default ratio.
-- Persist split ratios per workspace tab type when practical.
+- Query tabs split vertically: editor on top, results below. The editor starts at 42% and can range from 18% to 82%.
+- Double-clicking the sash resets the default ratio.
+- The ratio is not persisted.
 
 ### 5.3 Tabs
 
-**Connection tabs (primary):**
+The session rail switches connections:
 
-- Show: color mark + engine icon + name.
-- Active: elevated bg + stronger color stripe.
-- Middle-click or `⌘W` closes (confirm if running queries / dirty).
-- Drag reorder.
-- Sessions rail `+` opens the **Open connection** modal (saved profiles not already in this workspace).
-- Mystique mark is identity only — it does **not** return home. Last remaining disconnect still does.
+- Each open connection shows as a tile (§3.3). Drag to reorder.
+- The rail's `+` opens the Open connection dialog (saved profiles not already in this workspace).
+- The dog at the top of the rail goes back to the connection list, and asks first when leaving would lose work.
 
+Workspace tabs:
 
-**Workspace tabs (secondary):**
-
-- Show: object icon + name; dirty state `•`.
-- Inherit parent connection color as micro-accent.
-- Overflow: dropdown “open tabs” list with search.
+- Show the object or query name.
+- An unsaved tab shows an amber dot in place of the close button; hovering reveals close.
+- The active tab carries the connection color as a top stripe.
+- Drag to reorder.
+- On a read-only connection, a "Read-only" lock sits at the end of the tab bar and offers a timed write unlock.
 
 ### 5.4 Empty states
 
-Use the `EmptyState` primitive (title + optional description + actions). Parent centers it.
+Use the `EmptyState` primitive (title, optional description, actions) and let
+the parent center it.
 
-- Loading home: “Loading connections…”
-- Home always opens on **New connection**. Sidebar lists saved connections; none are preselected.
-- Connection selected, no tab: connection identity card + `EmptyState` (“No tab open”) with `⌘/Ctrl+T`.
-- Catalog/table errors: show the error and what to try next (retry / pick another table).
-- Empty query results: calm message, not error styling.
-
----
+- Loading home: "Loading connections…"
+- Home always opens on New connection. The sidebar lists saved connections; none is preselected.
+- Connection open, no tab: `WorkspaceEmpty` shows the connection's color dot, name and engine, "No tab open", and a list of ways to start.
+- Catalog and table errors: show the error and what to try next (retry, pick another table).
+- Empty query results: a calm message, not error styling.
 
 ## 6. Density
 
-| Mode | Grid row (`--grid-row-height`) | List row (`--row-height`) | Sidebar |
-| ---- | ------------------------------ | ------------------------- | ------- |
-| **Compact** (default) | 28px (`1.75rem`) | 40px (`2.5rem`) | 17.5rem |
-| **Comfortable** | 32px (`2rem`) | 46px (`2.875rem`) | 19rem |
+| Mode | Grid row |
+| ---- | -------- |
+| Compact (default) | 28px (`1.75rem`) |
+| Comfortable | 32px (`2rem`) |
 
-User setting in **Settings**; apply via `data-density="compact" | "comfortable"` on `<html>`. Query result virtualization reads the same height via `gridRowHeightPx()`.
-
----
+The user sets it in Settings › Workspace; it applies as
+`data-density="compact" | "comfortable"` on `<html>`. Grids read the height
+from `appPrefs.gridRowHeightPx` for virtualization. `tokens.css` also switches
+`--row-height` (40px / 46px) and `--sidebar-width` (17.5rem / 19rem) per
+density, but no component reads them yet.
 
 ## 7. Component guidelines
+
+Variants, sizes and radii for each primitive are in
+[`DESIGN_LANGUAGE.md` §8 and §10](./DESIGN_LANGUAGE.md#10-component-recipes-use-primitives).
 
 ### 7.1 Buttons
 
 | Variant | Use |
 | ------- | --- |
 | Primary | One main action per view (Run query, Connect, Import) |
-| Secondary | Cancel, alternative |
-| Ghost | Toolbar icons, tertiary |
+| Secondary | Cancel, alternatives |
+| Ghost | Toolbar icons, tertiary actions |
 | Danger | Drop, delete connection, destructive apply |
 
-- Height: 28px compact / 32px comfortable.
-- Radius: **6px** (controls), **8px** (cards/modals).
-- Primary uses **app accent**, not connection color (connection color is identity, not CTA).
+Primary uses the app accent, never the connection color; the connection color
+is identity, not a call to action.
 
 ### 7.2 Inputs
 
-- Height aligned with buttons.
-- Focus: `border.focus` + 2px ring (offset).
-- Invalid: `status.danger` border + helper text below.
-- Labels above fields (not only placeholder).
+- Field height (`h-field`, 36px) is a step taller than the default button.
+- Focus: the `focus-field` treatment.
+- Invalid: `Input invalid` plus helper text below.
+- Labels sit above fields; a placeholder is never the only label.
 
 ### 7.3 Data grid
 
-- Sticky header; zebra optional (very subtle, theme-aware).
-- Selection: row bg `bg.selected`; cell edit mode clear outline.
-- Nulls: muted italic `NULL` — never an empty-looking hole.
-- **Page size is fixed at 100** for table data and query results. No page-size dropdown.
-- Footer uses `StatusBar` + `Pager`: left = row range, center = pager, right = actions.
-- Table pager fetches the next page from the engine plugin (`OFFSET`); query results fetch every row and page client-side (5,000 per page).
-- Dirty cells: warning wash + save/reset in the footer.
-- Focused cell: accent inset ring; editing: input fills the cell.
+- Sticky header; alternate rows get a very subtle `bg-surface` stripe.
+- Selected rows use `bg-selected`.
+- Show nulls as muted italic `NULL` so they don't read as empty cells.
+- Table data pages at a fixed 100 rows, with no page-size dropdown.
+- The footer uses `StatusBar` + `Pager`: row range on the left, pager in the center, actions on the right.
+- The table pager fetches the next page from the engine plugin (`OFFSET`). Query results fetch every row and page client-side, 5,000 rows per page.
+- Dirty cells get a warning wash and ring, with save and reset in the footer.
+- The focused cell gets an accent inset ring. While editing, the input fills the cell.
 
 ### 7.4 Object tree
 
-- Indent 12–14px per level.
-- Icons for schema / table / view / collection / index.
-- Search filter sticky at top of tree.
-- Database picker lists **every connectable database** on that server (Postgres / MySQL). Switching reconnects the SQL session to the chosen database. SQLite stays a single file (`main`).
-- Right-click context: Open, Open in Column View, Copy name, Refresh…
-- Active object matches open tab when possible (sync highlight).
+- Nested levels indent behind a hairline guide.
+- Icons for schema, table, view, collection and index.
+- The search filter stays at the top of the tree.
+- The database picker lists every connectable database on that server (Postgres, MySQL). Switching reconnects the SQL session to the chosen database. SQLite stays a single file (`main`).
+- Right-click: Open, View structure, View ERD (View model where ERD is unsupported), Export data, Import data, Rename, Duplicate, View CREATE, Truncate, Drop and Copy entity name, depending on the object and engine.
+- The active object matches the open tab when possible.
 
-### 7.5 Editors (SQL / JSON / Mongo)
+### 7.5 Editors (SQL, JSON, Mongo)
 
-- Full-area code editor (CodeMirror 6); highlight colors from `--syntax-*` tokens only.
-- Gutter line numbers; active line subtle highlight.
-- Run: primary toolbar button + `⌘Enter` / `Ctrl+Enter`.
-- Running: disable double-submit; show stop (cancel).
-- Errors: panel below editor or inline marker—not only toast.
+- Full-area code editor (CodeMirror 6); highlight colors come from `--syntax-*` tokens only.
+- Gutter line numbers; subtle active-line highlight.
+- Run: the primary toolbar button, or ⌘/Ctrl+Enter.
+- While a query runs, block double submits and show "Running…" with a spinner; Escape cancels.
+- Errors appear in the results pane or as inline markers, never only as a toast.
 
-### 7.6 Column View
+### 7.6 Dialogs and drawers
 
-- Card grid or vertical list of column/field profiles.
-- Each card: name, type chip, null %, distinct, mini histogram / top values.
-- Cards use neutral surfaces; type chips use muted semantic colors (not connection color).
-- Click card → focus/filter related grid column when linked.
+- Routine browsing stays in panels, tabs or inline UI.
+- Dialogs (`Modal`) hold settings, import and export, the cell value editor, connection pickers, confirmations and blocking errors.
+- Side drawers (`SideDrawer`) hold the grid's pending-SQL panel and the ERD's DBML snapshot.
+- Escape and the backdrop close a dismissible dialog. Closing a tab with unsaved work asks first.
 
-### 7.7 Dialogs & sheets
+### 7.7 Toasts and status
 
-- Prefer **right sheet** for JSON document edit / import wizard steps.
-- Use modal only for: confirm destroy, first-run, blocking errors.
-- Escape closes non-destructive dialogs; confirm dirty close.
+- Toasts sit bottom-right. They dismiss after 3.6s, or 8s when they carry an action button. Errors stay until dismissed.
+- Short notes that need no popup go to the status footer (`showStatus`) for 4s.
+- Never rely on a toast alone for failed queries; show the error in the results pane.
 
-### 7.8 Toasts & status
+### 7.8 Icons
 
-- Toast: bottom-right, auto-dismiss 4–6s; errors sticky until dismissed.
-- Prefer status bar for “Connected · 14ms · 120 rows”.
-- Never rely on toast alone for failed queries—show in results pane.
+- Stroke icons from the app's own set (`src/assets/icons`, drawn by `Icon`): 14px by default, 16px in icon buttons.
+- Keep one style; don't mix filled and outline icons.
+- Engine marks are short text marks, not logos (§3.6).
 
-### 7.9 Icons
+## 8. Interaction and UX patterns
 
-- Stroke icons (Lucide or similar), 16px in chrome, 14px in dense lists.
-- Consistent set—do not mix filled/outline randomly.
-- Engine icons may be custom simple marks (single-color, currentColor + optional connection chip).
+### 8.1 Keyboard
 
----
-
-## 8. Interaction & UX patterns
-
-### 8.1 Keyboard (minimum)
+The full keymap is `src/lib/app/commands.ts`, and the in-app Keyboard
+shortcuts dialog (the help button in the session rail) lists it. The core set:
 
 | Shortcut | Action |
 | -------- | ------ |
-| `⌘/Ctrl + Enter` | Run query / statement |
-| `⌘/Ctrl + Shift + Enter` | Run selection |
-| `⌘/Ctrl + W` | Close tab |
-| `⌘/Ctrl + T` | New query tab |
-| `⌘/Ctrl + L` | Focus object filter / tree search |
-| `⌘/Ctrl + 1…9` | Switch workspace tabs |
-| `⌘/Ctrl + Shift + [` / `]` | Prev/next connection tab |
-| `⌘/Ctrl + B` | Toggle sidebar |
-| `Enter` | Edit selected grid cell |
-| `Shift + Enter` | Open selected cell in the value editor (Text / JSON / HTML) |
-| `Escape` | Clear selection / close popover / cancel cell edit |
-| `/` or `⌘/Ctrl + F` | Find in grid / editor (context-aware) |
+| ⌘/Ctrl+Enter | Run statement at cursor |
+| ⌘/Ctrl+Shift+Enter | Run all statements |
+| Escape | Cancel the running query; close popovers and dialogs; cancel a cell edit |
+| ⌘/Ctrl+T | New query tab |
+| ⌘/Ctrl+W | Close the dialog, or the tab if no dialog is open |
+| ⌘/Ctrl+Shift+T | Reopen closed tab |
+| ⌘/Ctrl+L | Focus the object filter (outside the editor) |
+| ⌘/Ctrl+1…9 | Focus workspace tab 1–9 |
+| ⌘/Ctrl+Shift+[ / ] | Previous / next connection |
+| ⌘/Ctrl+B | Toggle the session rail |
+| ⌘/Ctrl+K | Quick Open |
+| ⌘/Ctrl+F | Find in query |
+| ⌘/Ctrl+, | Settings |
+| Enter or F2 | Edit the selected grid cell |
+| Shift+Enter | Open the cell in the value editor (Text, JSON, HTML) |
+| Delete | Set the cell to NULL |
+| / | Filter connections (home) |
 
-Show shortcuts in tooltips and the command palette (future).
+Show shortcuts in tooltips where a control has one.
 
-### 8.2 Command palette (planned)
+### 8.2 Quick Open
 
-`⌘/Ctrl + K` — jump connections, tables, commands. Results show connection color dots.
+⌘/Ctrl+K opens Quick Open, which jumps to connections, tables and other
+catalog objects, saved queries, history and commands. Results are grouped, and
+each connection's group shows its color dot.
 
-### 8.3 Loading & progress
+### 8.3 Loading and progress
 
-- Tree load: skeleton lines (not full-page spinner).
-- Query: progress in tab + cancel.
-- Export/import large files: determinate progress modal/sheet with bytes/rows.
+- The object tree shows an inline "Loading…" hint while it loads, not a full-page spinner.
+- Queries show progress in the toolbar and can be cancelled.
+- Large exports and imports show determinate progress (bytes or rows).
 
 ### 8.4 Destructive flows
 
-1. Explicit label (“Delete connection `prod-mongo`”).
-2. Confirm button danger-styled.
-3. For data loss (truncate, drop): type object name to confirm (optional advanced).
+1. Name the object in the label ("Delete connection `prod-mongo`").
+2. Style the confirm button as danger.
+3. Drop and truncate from the explorer ask once. On local and staging connections that is a confirm dialog; on production the user types the object name to confirm (`WriteGuardModal`).
 
 ### 8.5 Write safety
 
-- Inline cell edits: batch + “Review changes” (SQL/ops preview) before apply.
-- Mongo JSON save: validate parse; show diff summary when possible.
-- Read-only connection mode: hide edit affordances; badge “Read-only”.
+- Grid edits batch up and save together. "Review before saving" decides when the save shows its SQL first: never, production only (the default) or always. Production always asks once per session.
+- The cell value editor validates JSON before saving.
+- Read-only connections show an RO badge, and the tab-bar lock offers a timed write unlock (§5.3).
 
-### 8.6 Mystique adaptation (engine morph)
+### 8.6 Engine adaptation
 
-Same chrome; content swaps:
+The chrome stays the same; the content swaps:
 
 | | Relational | Document |
 | - | ---------- | -------- |
-| Tree | schemas → tables | databases → collections |
+| Tree | schemas, then tables | databases, then collections |
 | Default open | Data grid | Document list / JSON |
 | Editor | SQL | find / aggregation / JSON |
-| Column View | SQL columns | Inferred field paths |
 
-Transition: no full-app animation—instant content swap; keep sidebar structure.
-
----
+Switching engines swaps content instantly with no full-app animation, and the
+sidebar keeps its structure.
 
 ## 9. Motion
 
-| Interaction | Motion |
-| ----------- | ------ |
-| Theme switch | Cross-fade surfaces ≤ 150ms or instant if `prefers-reduced-motion` |
-| Tab switch | Instant content; optional 100ms fade |
-| Sidebar collapse | Width transition 160ms ease-out |
-| Dropdown | 80–120ms opacity + 4px translate |
-| Toasts | Slide + fade |
+Durations, curves and helpers are in
+[`DESIGN_LANGUAGE.md` §9](./DESIGN_LANGUAGE.md#9-motion).
 
-**Respect `prefers-reduced-motion: reduce`:** disable non-essential transitions.
-
-No continuous ambient animation in the shell.
-
----
+- With `prefers-reduced-motion: reduce`, disable non-essential transitions.
+- No continuous ambient animation in the shell.
 
 ## 10. Accessibility
 
-1. Full keyboard navigation for tree, tabs, grid (as far as grid lib allows).
-2. Focus visible always (never `outline: none` without replacement).
-3. `aria-selected` on tabs; `aria-current` where appropriate.
-4. Live region for query errors (`aria-live="polite"`).
-5. Connection color not the only status signal—pair with icon/text.
-6. Hit targets ≥ 24px in compact mode for primary controls (dense trees may be 22px with careful spacing).
-7. High-contrast: ensure selection and borders remain visible on both themes.
+1. Full keyboard navigation for tree, tabs and grid.
+2. Focus is always visible; never `outline: none` without a replacement.
+3. `aria-selected` on tabs; `aria-current` where appropriate (the active session tile uses it).
+4. Query errors render in a `role="alert"` region.
+5. Connection color is never the only status signal; pair it with an icon or text.
+6. Hit targets follow [`DESIGN_LANGUAGE.md` §14](./DESIGN_LANGUAGE.md#14-accessibility) (at least 28px).
+7. Selection and borders stay visible in every theme.
 
----
-
-## 11. Content & copy
+## 11. Content and copy
 
 | Do | Don't |
 | -- | ----- |
-| “Run query” | “Execute operationalization” |
-| “Connection failed: timeout” + hint | Generic “Error” |
-| “NULL” for SQL nulls | Blank cells without meaning |
-| “Unsaved changes” | Silent tab close |
-| Engine-specific terms when connected (collection vs table) | Wrong noun for engine |
+| "Run query" | "Execute operationalization" |
+| "Connection failed: timeout" + hint | Generic "Error" |
+| "NULL" for SQL nulls | Blank cells without meaning |
+| "Unsaved changes" | Silent tab close |
+| Engine-specific terms when connected (collection vs table) | Wrong noun for the engine |
 
-Language: American English default; keep strings centralizable for i18n later.
-
----
+Language: American English by default; keep strings centralizable for i18n later.
 
 ## 12. Implementation contract (Svelte + CSS)
 
@@ -575,101 +402,97 @@ Language: American English default; keep strings centralizable for i18n later.
 <html
   data-theme="dark"
   data-density="compact"
-  data-accent="default"
+  data-ui-scale="1"
 >
 ```
 
+`data-palette="abyss"` or `"linen"` is added when one of those themes is active.
+
 ### 12.2 Token file
 
-Single source: `src/lib/styles/tokens.css` (or `.scss`) defining:
+`src/lib/styles/tokens.css` defines:
 
-- Primitive scales  
-- Semantic mappings per `[data-theme="light"]` / `[data-theme="dark"]`  
-- Density spacing vars under `[data-density]`  
+- Semantic values per scheme (`:root, [data-theme='dark']` for Night, `[data-theme='light']` for Day)
+- Alternate themes under `[data-palette]`
+- Density variables under `[data-density]`
+
+`src/app.css` maps them to Tailwind utilities.
 
 ### 12.3 Connection context
 
 ```svelte
 <div
-  class="workspace"
-  style="--connection-color: {connection.colorHex}"
-  data-connection-id={connection.id}
+  class="flex h-full w-full overflow-hidden bg-app"
+  style={activeSession
+    ? `--connection-color: ${colorHex(activeSession.profile.colorId)}`
+    : undefined}
+  data-env={activeSession?.profile.environment ?? undefined}
 >
   ...
 </div>
 ```
 
+(`WorkspaceShell.svelte`.)
+
 ### 12.4 Appearance prefs
 
 ```ts
-// src/lib/stores/app-prefs.svelte.ts
-type ThemePref = "light" | "dark" | "system";
-type DensityPref = "compact" | "comfortable";
+// src/lib/app/prefs.svelte.ts, types in prefs-types.ts and themes.ts
+type ThemePref = 'light' | 'dark' | 'system'
+type DarkTheme = 'night' | 'abyss'
+type LightTheme = 'day' | 'linen'
+type DensityPref = 'compact' | 'comfortable'
 
-applyStoredAppearance(); // +layout onMount
-// resolved theme is always light | dark on <html data-theme>
-// matchMedia when preference === "system"
+appPrefs.apply() // +layout.svelte on mount; app.html repeats it inline before first paint
+// <html data-theme> is always the resolved light | dark
+// appPrefs.watchSystemTheme() follows matchMedia while theme === 'system'
 ```
 
 ### 12.5 Component rules
 
-- No raw hex in `.svelte` files except connection palette data.
-- Prefer CSS variables for hover/active.
-- Shared primitives under `src/lib/components/core/` (`Button`, `Input`, `StatusBar`, `Pager`, …). Settings lives in `src/lib/components/home/settings/`.
-- Feature chrome under `src/lib/components/home/` and `src/lib/components/workspace/`.
+- No raw hex in `.svelte` files; the connection palette lives in `model.ts`.
+- Prefer CSS variables for hover and active states.
+- Shared primitives live in `src/lib/core/ui/` (`#core/ui`: `Button`, `Input`, `StatusBar`, `Pager` and the rest).
+- Feature UI lives in `src/lib/features/<feature>/ui/`: home in `connections`, settings in `settings`, the workspace under `workspace/*` (shell, explorer, query, table, agent and others).
 
 ### 12.6 Checklist before merging UI
 
-- [ ] Works in light and dark  
-- [ ] Connection color visible on tab + tree  
-- [ ] Focus states visible  
-- [ ] Compact density usable  
-- [ ] No horizontal overflow at 1024px width  
-- [ ] Reduced motion respected  
-- [ ] Destructive actions confirmed  
-- [ ] Strings use engine-correct terminology  
-
----
+- [ ] Checked in Night and Day
+- [ ] Connection color shows where §3.3 lists it
+- [ ] Focus states visible
+- [ ] Compact density usable
+- [ ] No horizontal overflow at 1024px width
+- [ ] Reduced motion respected
+- [ ] Destructive actions confirmed
+- [ ] Strings use engine-correct terminology
 
 ## 13. Visual reference summary
 
 | Decision | Choice |
 | -------- | ------ |
-| Default theme | Dark (user may pick Light / System) |
-| Themes | Warm ink (dark) / warm paper (light) / System |
-| App accent | Jade (`#2fbf96` dark / `#0e7a60` light) |
-| Info status | Cerulean (`#4aa8d8` / `#176a96`) — never jade |
-| Connection identity | 12 presets; stripe/dot/tint; `--connection-color` on workspace |
-| Radius | 3 / 5 / 8 / 10px |
-| UI font | Instrument Sans |
-| Mono font | IBM Plex Mono |
-| Atmosphere | Subtle grain overlay (`--grain-opacity`); connection-tinted wash |
+| Default mode | Dark (Light and System available) |
+| Themes | Night, Abyss (dark); Day, Linen (light) |
+| Accent, status colors, radii, fonts, motion | [`DESIGN_LANGUAGE.md`](./DESIGN_LANGUAGE.md) §3, §4, §6, §9 |
+| Connection identity | 12 presets; tile, stripe, dot or tint; `--connection-color` on the workspace root |
+| Atmosphere | Plain `bg-app`; no grain and no connection-tinted wash |
 | Default density | Compact |
-| Grid row | 28px compact / 32px comfortable |
-| Settings | `SettingsModal` on home + workspace |
-| Icon style | 16px stroke; brand = jade geometric cat |
-| Primary metaphor | Laboratory instrument, adaptive content |
-
----
+| Settings | `SettingsModal` on home and in the workspace |
+| Brand | The dog: `static/brand/mystique-mark.svg`, and `Mascot` in the app |
 
 ## 14. Settled decisions
 
-1. **Fonts:** Instrument Sans (UI) + IBM Plex Mono (data) via Google Fonts.  
-2. **Title bar:** native Tauri decorations.  
-3. **Connection color:** stripe / swatch / soft tint only — never flood the tab bar.  
-4. **Command palette:** deferred (Phase 2).  
-5. **High-contrast theme:** deferred; light/dark + density cover the current need.  
-6. **Page size:** fixed 100; no dropdown.  
-7. **Appearance store:** `src/lib/stores/app-prefs.svelte.ts` (reactive + localStorage).
-
----
+1. Fonts: Geist (UI) and Geist Mono (data), bundled with `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`.
+2. Title bar: the custom `TitleBar` with window decorations off; macOS keeps the native traffic lights through an overlay title bar.
+3. Connection color: stripe, tile, swatch or soft tint only. Never flood the tab bar.
+4. Command palette: shipped as Quick Open (⌘/Ctrl+K).
+5. High-contrast theme: deferred; the four themes plus density cover the current need.
+6. Page size: fixed at 100 for table data, with no dropdown.
+7. Appearance store: `appPrefs` in `src/lib/app/prefs.svelte.ts` (reactive, localStorage).
 
 ## 15. Related docs
 
 - Code tokens: [`DESIGN_LANGUAGE.md`](./DESIGN_LANGUAGE.md)
-- Query-tab chat (not built yet): [`QUERY_TAB_CHAT_AGENT.md`](./QUERY_TAB_CHAT_AGENT.md)
-- When implementing screens, treat this document as the **source of truth for look and interaction**; update it when deliberate design changes ship.
+- Query-tab chat (v1 shipped; UI in `src/lib/features/workspace/agent`): [`QUERY_TAB_CHAT_AGENT.md`](./QUERY_TAB_CHAT_AGENT.md)
 
----
-
-*Mystique UI: quiet shell, sharp data, and a color for every connection.*
+Treat this document as the source of truth for look and interaction, and update
+it when deliberate design changes ship.

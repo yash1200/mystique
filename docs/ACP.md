@@ -2,7 +2,7 @@
 
 Mystique can run an external coding agent in the agent pane instead of the
 built-in agent. It speaks the [Agent Client Protocol](https://agentclientprotocol.com)
-(ACP). **Mystique is the ACP client**: it starts the agent, sends your
+(ACP). Mystique is the ACP client: it starts the agent, sends your
 message, shows the streamed reply and tool calls, and answers the agent's
 requests. The agent gets Mystique's database tools and nothing else from
 Mystique, behind the same access levels and approval dock as any MCP client.
@@ -19,18 +19,18 @@ process, permissions, mapping, settings, tests), `src-tauri/src/main.rs`
 
 ## Protocol revision
 
-- **ACP protocol version 1** (the stable revision; `initialize` sends
-  `protocolVersion: 1` and refuses an agent that answers with another).
-- Wire types from **`agent-client-protocol-schema` = 1.16.0**, pinned
-  exactly, default features off, no `unstable_*` features. Upgrading it is a
-  deliberate change: read the schema changelog, then rerun the ACP tests.
-- Not the SDK crate (`agent-client-protocol` 5.x). The SDK brings its own
-  connection runtime, proxy chains and component model. Mystique needs a
+- ACP protocol version 1, the stable revision. `initialize` sends
+  `protocolVersion: 1` and refuses an agent that answers with another.
+- Wire types come from `agent-client-protocol-schema`, pinned to exactly
+  1.16.0, with default features off and no `unstable_*` features. Before
+  upgrading it, read the schema changelog, then rerun the ACP tests.
+- The SDK crate (`agent-client-protocol` 5.x) is not used. It brings its own
+  connection runtime, proxy chains and component model, and Mystique needs a
   small client: one child process per turn, on the app's Tokio runtime,
-  with the existing cancel path (`cancel_agent_message` → the run's
-  `CancellationToken`) able to kill it. The schema crate gives exact,
-  versioned types; `crates/mystique-acp/src/rpc.rs` is ~250 lines of
-  newline-delimited JSON-RPC.
+  that the existing cancel path (`cancel_agent_message` → the run's
+  `CancellationToken`) can kill. The schema crate gives exact, versioned
+  types, and `crates/mystique-acp/src/rpc.rs` adds about 270 lines of
+  newline-delimited JSON-RPC (not counting its tests).
 - Transport: stdio, one JSON-RPC message per line (ACP's stdio transport).
   A line over 32 MiB ends the connection.
 
@@ -90,22 +90,21 @@ their key (`GEMINI_API_KEY`, `XAI_API_KEY`, `CURSOR_API_KEY`,
 `MISTRAL_API_KEY`, …). Mystique never runs a sign-in flow; Test says when an
 agent is signed out and how to sign in.
 
-The user's examples, plainly:
+Notes on three agents:
 
-- **"agy"** is Google's Antigravity CLI. `agy acp` is documented and was
+- "agy" is Google's Antigravity CLI. `agy acp` is documented and was
   checked on a real install (agy 1.5.3 answers `initialize` as "Antigravity
   ACP Server"). It advertises no HTTP MCP, so it uses the stdio bridge. Older
   agy versions have no `acp` subcommand.
-- **"grok build"** is xAI's official Grok Build CLI (`grok`). `grok agent
+- "grok build" is xAI's official Grok Build CLI (`grok`). `grok agent
   stdio` is its ACP mode (docs.x.ai, and checked on grok 1.0.79: protocol 1,
   `mcpCapabilities {http, sse}`). The community `grok-cli` (npm `grok-dev`)
-  also installs a `grok` binary and does **not** speak ACP; Test would show
-  that.
-- **Cursor**: `cursor-agent acp` is documented. Detection looks for
-  `cursor-agent` only, because Grok Build also installs a binary called
-  `agent` (Cursor's newer name). Cursor reads MCP servers from
-  `.cursor/mcp.json`; whether it uses the one Mystique passes in
-  `session/new` is not documented — Test and a first turn show it.
+  also installs a `grok` binary but does not speak ACP; Test shows that.
+- Cursor documents `cursor-agent acp`. Detection looks only for
+  `cursor-agent`: Cursor's CLI is now also called `agent`, and Grok Build
+  installs a binary with that name too. Cursor reads MCP servers from
+  `.cursor/mcp.json`, and its docs do not say whether it also uses the one
+  Mystique passes in `session/new`. Test and a first turn show it.
 
 No catalog agent is currently "not confirmed". The UI still supports it: an
 entry with `confirmed: false` shows as "ACP support not confirmed" with no
@@ -127,7 +126,7 @@ order, without duplicates:
 2. the login shell's `PATH`: `$SHELL -l -i -c 'printf …"$PATH"…'`, run once
    per app session (cached), 2 s limit, stdin closed, its own process group
    (killed whole on timeout), output read between markers so a chatty
-   profile cannot corrupt it, and used **only** as a list of folders.
+   profile cannot corrupt it, and used only as a list of folders.
    Skipped silently on any failure, and on Windows;
 3. `/opt/homebrew/bin`, `/usr/local/bin`, `/home/linuxbrew/.linuxbrew/bin`,
    `~/.local/bin`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.cargo/bin`,
@@ -145,8 +144,7 @@ is here and its adapter runs through `npx -y <pkg>`, else `bunx <pkg>`),
 **ACP support not confirmed** (CLI found, entry not confirmed), or **Not
 installed** (with the install command and homepage). Installed entries are
 asked `--version` (1.5 s limit each, in parallel, stdin closed, own process
-group); a slow answer just leaves the version blank. Nothing is ever
-installed and `npx` is never run during detection (it could download).
+group); a slow answer leaves the version blank.
 
 The same folders, with the program's own folder first, make up the `PATH`
 an agent is started with (unless you set `PATH` under its Environment), so
@@ -165,34 +163,34 @@ Grok Build           Installed    grok 1.0.79 (ce7632526177)   ~/.grok/bin/grok 
 
 ## Settings → AI → Agent
 
-- **Built-in** first (the default until you pick another).
-- **Your agents**: each added agent with its command line, Default (or
+- Built-in first (the default until you pick another).
+- Your agents: each added agent with its command line, Default (or
   Make default), Test, Edit (the manual form) and Remove.
-- **Detected on this Mac**: icon, name, version, path, status. **Add** fills
+- Detected on this Mac: icon, name, version, path, status. **Add** fills
   the launch command from the catalog and detection, saves it, and runs
   Test right away, inline: agent name and version, `ACP v1 · MCP over HTTP`
   or `MCP through the stdio bridge`, `signed in` / `not signed in`, and the
   problem if any (e.g. "Not signed in. Run `claude` once in a terminal and
   log in, or set ANTHROPIC_API_KEY."). The first agent you add becomes the
   default. **Rescan** looks again (the login-shell `PATH` is not re-asked).
-- **Not installed (n)**, collapsed: each with Copy command (the install
-  command) and Copy link (homepage). Mystique never installs anything.
-- **Custom agent…**: the manual form (command, arguments, environment rows,
+- Not installed (n), collapsed: each with Copy command (the install
+  command) and Copy link (homepage).
+- Custom agent…: the manual form (command, arguments, environment rows,
   Save, Save and test) for anything not in the catalog.
 
 **Test** starts the agent, runs `initialize`, then opens a session with
-**no MCP server** to see whether it is signed in (`-32000` auth required →
+no MCP server to see whether it is signed in (`-32000` auth required →
 "not signed in"), and stops it (30 s limit for that session). Some agents
 only check sign-in at the first prompt; then Test cannot tell.
 
-The **agent pane header** reads `Agent · <menu>`: Built-in and every added
-agent. The pick is remembered **per chat**: an external agent's chat is
+The agent pane header reads `Agent · <menu>`, where the menu lists Built-in
+and every added agent. The pick is remembered per chat: an external agent's chat is
 saved with `provider: "acp"` and `model: <agent id>`; a built-in chat keeps
 its provider and model. A new chat starts on the default. A chat whose agent
 was removed (or an older external chat, whose `model` was the agent's name)
 falls back to the default.
 
-### Storage and migration
+### Storage
 
 - `ai.acp.agents`: JSON list of `{ id, catalogId?, label, command, args,
   env: [{ name, value?, secret }], agentName? }`. A catalog agent's id is
@@ -202,28 +200,23 @@ falls back to the default.
 - Secret-looking environment values (`KEY`, `TOKEN`, `SECRET`, `PASSWORD`,
   `PASSWD`, `CREDENTIAL`, `AUTH`) are sealed in the vault as
   `ai:acp-env:<agent id>:<NAME>` and never sent back to the window.
-  Removing a variable or **removing the agent deletes its secrets**.
-- The single agent of the earlier version (`ai.agent.kind`,
-  `ai.acp.command`, `ai.acp.args`, `ai.acp.env`, `ai.acp.agent_name`) is
-  moved once into the list as the agent `custom` (default if `kind` was
-  `acp`), and the old keys are deleted. Its secrets keep their old vault
-  names (`ai:acp-env:<NAME>`), so the move never opens the vault.
+  Removing a variable deletes its secret; removing the agent deletes all
+  of its secrets.
 
 ## MCP transport
 
 ACP passes MCP servers in `session/new`. `stdio` is the only transport
 every agent must support; `http` and `sse` are optional capabilities
 (`agentCapabilities.mcpCapabilities`). Mystique's MCP server is a local
-Streamable HTTP server with a bearer token. Per turn, after `initialize`:
+Streamable HTTP server with a bearer token. Per turn, after `initialize`,
+Mystique passes exactly one MCP server, its own:
 
 1. the agent advertises `mcpCapabilities.http` → Mystique passes
    `{ type: "http", name: "mystique", url, headers: [Authorization: Bearer <token>] }`;
-2. else, the app can run the bridge → Mystique passes a **stdio** server:
+2. else, the app can run the bridge → Mystique passes a stdio server:
    `{ name: "mystique", command: <the Mystique binary>, args:
    ["--mcp-stdio-bridge"], env: [MYSTIQUE_MCP_URL, MYSTIQUE_MCP_TOKEN] }`;
 3. else the turn is refused with the reason (Test shows it too).
-
-Exactly one MCP server is passed either way: Mystique's.
 
 ### The stdio bridge
 
@@ -242,15 +235,15 @@ argument is `--mcp-stdio-bridge`:
 - Errors become JSON-RPC errors for the request: server unreachable
   (`-32603`), token refused (`-32001`), other HTTP status (`-32603` unless
   the body is a JSON-RPC error); unparsable input gets `-32700`.
-- **Exits when stdin closes** (after up to 2 s for replies in flight).
+- Exits when stdin closes (after up to 2 s for replies in flight).
 - Std only (no async runtime, no TLS, no new dependency).
 
 Security:
 
 - The URL and token come only from the environment of the bridge process
   (`MYSTIQUE_MCP_URL`, `MYSTIQUE_MCP_TOKEN`), set on the `mcpServers` stdio
-  entry — **never on the command line** (`ps` shows only
-  `--mcp-stdio-bridge`) and **never logged**: the bridge's stderr lines never
+  entry. They are never on the command line (`ps` shows only
+  `--mcp-stdio-bridge`) and never logged: the bridge's stderr lines never
   format the token and mask it if it appears.
 - Only a loopback `http://127.0.0.1|localhost|[::1]:<port>/…` URL without a
   query, fragment or user is accepted, so the token cannot be sent off the
@@ -274,11 +267,11 @@ Security:
 
 ### What the agent is told
 
-An external agent runs under the **same task contract** as the built-in
+An external agent runs under the same task contract as the built-in
 agent (`TASK_CONTRACT` in `crates/mystique-agent/src/runtime/prompt.rs`):
 schema-qualified names, check names before using them, `sample_rows` /
 `explain_query` / `infer_fields` instead of `SELECT *`, writes only when the
-user asked, "this query" means the editor, how to handle a **Repair**
+user asked, "this query" means the editor, how to handle a Repair
 message (Fix with AI), and one fenced `sql`/`mql` draft as the answer. A few
 ACP-only lines follow it (`ACP_RULES` in `crates/mystique-acp/src/service.rs`):
 the tools are on the `mystique` MCP server and take the connection id, and
@@ -286,16 +279,16 @@ there is no file system or shell.
 
 Where the contract goes depends on the agent:
 
-- **Agent advertises `sessionCapabilities.systemPrompt`** (the Claude
-  adapter does): it is sent as `session/new` `systemPrompt`, mode `append`,
-  so it sits in the agent's system instructions next to its own. The prompt
-  is then two text blocks: Mystique's context, then your words.
-- **Otherwise** (ACP has no other system channel): the prompt is three text
+- If the agent advertises `sessionCapabilities.systemPrompt` (the Claude
+  adapter does), the contract is sent as `session/new` `systemPrompt`, mode
+  `append`, so it sits in the agent's system instructions next to its own.
+  The prompt is then two text blocks: Mystique's context, then your words.
+- Otherwise (ACP has no other system channel), the prompt is three text
   blocks: the contract, Mystique's context, then your words.
 
 Mystique's context is the connection name, engine, database, the
-**connection id** for the tools, the editor buffer, the `@`-referenced
-tables **with their columns** (up to eight, looked up with `describe_object`
+connection id for the tools, the editor buffer, the `@`-referenced
+tables with their columns (up to eight, looked up with `describe_object`
 before the agent starts, under the MCP access levels, as the agent's own
 calls would be), and earlier turns of the chat as a transcript. Each turn
 starts a fresh agent process and session; the chat history travels in the
@@ -318,7 +311,7 @@ transcript.
 for 500 ms so it can end the turn, then kills the whole process group
 (`npx` → node → the CLI; a bridge the agent started is in that group too and
 also exits when its stdin closes). Stop returns within about a second even if
-the agent ignores the cancel. On **app quit** every run is cancelled and every
+the agent ignores the cancel. On app quit every run is cancelled and every
 agent process group is killed synchronously.
 
 One live run per chat, shared with the built-in agent's run registry: Stop is
@@ -364,41 +357,40 @@ own name from `initialize` is remembered on the agent, for the menu.
 
 `session/request_permission`:
 
-- A call to **one of Mystique's MCP tools** → the agent's **allow once**
-  option. Never an "always" option. Allowing here grants nothing extra: the
-  call still reaches the MCP server, where access levels decide and the
-  approval dock asks for high-risk writes.
-- **Anything else** (the agent's own Bash, Edit, Write, WebFetch, other MCP
-  servers, a bare tool name that any server could use) → **reject once**, or
+- A call to one of Mystique's MCP tools → the agent's allow-once option,
+  never an "always" option. Allowing here grants nothing extra: the call
+  still reaches the MCP server, where access levels decide and the approval
+  dock asks for high-risk writes.
+- Anything else (the agent's own Bash, Edit, Write, WebFetch, other MCP
+  servers, a bare tool name that any server could use) → reject once, or
   `cancelled` if the agent offers no reject option.
 
 Each decision is logged at info with the (masked) tool name, never its
 arguments.
 
 What this does not cover: tools the agent runs *without* asking. An agent
-may read files in its working directory without a prompt — that folder is
-empty. Agents also load MCP servers from their own settings (Claude Code's,
+may read files in its working directory without a prompt, but that folder
+is empty. Agents also load MCP servers from their own settings (Claude Code's,
 Cursor's `.cursor/mcp.json`, …); their calls are rejected when the agent
 asks, but servers you set to auto-approve in that agent are outside
 Mystique's control.
 
 ## Security model
 
-- **The agent reaches databases only through Mystique's MCP server**, so it
-  is an MCP caller: **MCP's access levels** (Settings → MCP → Access) apply,
-  and its writes wait in the **approval dock** like any MCP client's (caller
-  `mcp`). ACP is not a bypass: `a_write_waits_in_the_dock_and_is_denied_on_timeout`
-  runs a write end to end, sees it in the dock and denied at the timeout,
-  and checks nothing ran. Over the stdio bridge it is the same server, the
-  same token check, the same levels and dock.
-- The MCP server must be **running**; the turn is refused otherwise. The
+- The agent reaches databases only through Mystique's MCP server, over HTTP
+  or the stdio bridge, so it is an MCP caller: MCP's access levels
+  (Settings → MCP → Access) apply, and its writes wait in the approval dock
+  like any MCP client's (caller `mcp`). The test
+  `a_write_waits_in_the_dock_and_is_denied_on_timeout` runs a write end to
+  end, sees it in the dock, sees it denied at the timeout, and checks that
+  nothing ran.
+- The MCP server must be running; the turn is refused otherwise. The
   token is the existing MCP token, sent only in the `Authorization` header
-  of the HTTP entry, or in the bridge's environment — never on a command
-  line, never in a log line. The Test button's session carries no MCP
-  server and so no token.
-- **No file system or terminal** through Mystique; the agent's working
+  of the HTTP entry or in the bridge's environment, never in arguments or
+  logs. The Test button's session carries no MCP server and so no token.
+- No file system or terminal through Mystique; the agent's working
   directory is an empty app-data folder.
-- **Masking.** The MCP token and every secret environment value are masked
+- The MCP token and every secret environment value are masked
   (`[redacted]`) before anything reaches the window, a log line or a saved
   row: streamed text (held back only while a chunk could be the start of a
   secret, so a secret split across chunks is still caught), tool arguments,
@@ -406,14 +398,14 @@ Mystique's control.
   redaction runs (`AgentEvent::redacted`, `mystique_core::redact`: URI
   passwords, `key=value` secrets, passwords in SQL). The agent's stderr goes
   to the log at debug level (`mystique_acp::agent_stderr`), masked.
-- **Detection runs programs** — the user's login shell (to read `PATH`),
-  `npm prefix -g`, and `<cli> --version` of binaries it found — each with
-  stdin closed, in its own process group, under a hard time limit, killed
-  whole on timeout. The shell's output is only used as a list of folders.
-  It never runs `npx` and never installs anything.
+- Detection runs the user's login shell (to read `PATH`), `npm prefix -g`,
+  and `<cli> --version` on binaries it found, each with stdin closed, in its
+  own process group, under a hard time limit, and killed whole on timeout.
+  It never runs `npx` (which could download), and Mystique never installs
+  anything.
 - The agent process runs as you, with your environment plus what you set.
-  It is your agent: Mystique limits what *Mystique* gives it, not what the
-  program can do on its own.
+  Mystique controls only what it gives the agent. The program can do
+  anything else you can.
 
 ## Tests
 
@@ -444,7 +436,6 @@ over in-memory pipes against the real MCP server; process tests use
   and a real `list_objects` against the real MCP server)
 - settings: `agents_are_added_listed_changed_and_removed_with_their_secrets`,
   `the_default_and_a_per_chat_pick_choose_the_agent`,
-  `the_single_agent_of_earlier_versions_moves_into_the_list`,
   `secret_looking_values_go_to_the_vault_and_never_back_to_the_window`,
   `bad_input_is_refused`, `a_missing_command_says_how_to_fix_it`
 - turns: `the_test_button_initializes_and_declines_files_and_terminal`,
@@ -495,8 +486,8 @@ Against a local build (`pnpm tauri:dev`):
 
 - Running an agent's sign-in flow (`authenticate`, terminal auth) from
   Mystique; Test only reports it.
-- Installing agents (never automatic; could offer a "run in Terminal"
-  button for the install command).
+- Installing agents (could offer a "run in Terminal" button for the
+  install command).
 - Fetching the ACP registry at run time to update the catalog; it is a
   table in the source, updated by hand.
 - Long-lived sessions per chat (`session/load` / keeping the process):

@@ -1,6 +1,6 @@
-# Releasing (macOS)
+# Releasing and signing
 
-## Why signing matters here
+## Code signing and keychain prompts
 
 macOS ties keychain access ("Always Allow") to the app's code signature.
 `tauri.conf.json` keeps `signingIdentity: "-"` (ad-hoc) so plain local builds
@@ -112,17 +112,19 @@ version with it by hand.
 ## CI
 
 `.github/workflows/release.yml` runs for an existing tag: `pnpm release`
-starts it, or run it by hand (Actions › release › Run workflow). It builds macOS (Apple silicon, Intel),
-Windows (x64, ARM64 NSIS installers) and Linux (x64, ARM64: `.deb`, `.rpm`,
-`.AppImage`), all ad-hoc / unsigned. The files go to the tag's release: the
-one `pnpm release` published, or a draft if there is none (same names are
-replaced). `latest.json` is then rebuilt from every update signature, keeping
-platforms already in it, and the release is published and marked latest. A
-tag push does not start it, because `pnpm release` pushes the tag itself.
-Linux builds run on Ubuntu 26.04, so they need a distro at least that new.
-Repository secrets: the updater
-key as `TAURI_SIGNING_PRIVATE_KEY` (the key file's text) and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+starts it, or run it by hand (Actions › release › Run workflow). A tag push
+does not start it, because `pnpm release` pushes the tag itself.
+
+It builds macOS (Apple silicon, Intel), Windows (x64, ARM64 NSIS installers)
+and Linux (x64, ARM64: `.deb`, `.rpm`, `.AppImage`), all ad-hoc or unsigned.
+The files go to the tag's release: the one `pnpm release` published, or a
+draft if there is none (files with the same names are replaced).
+`latest.json` is then rebuilt from every update signature, keeping platforms
+already in it, and the release is published and marked latest. Linux builds
+run on Ubuntu 26.04, so they need a distro at least that new.
+
+Repository secrets: the updater key as `TAURI_SIGNING_PRIVATE_KEY` (the key
+file's text) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
 For a Developer ID build later, pass `APPLE_CERTIFICATE` (base64 `.p12`),
 `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`,
